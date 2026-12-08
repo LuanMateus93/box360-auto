@@ -1,0 +1,30 @@
+# Box360 Auto
+
+> Sua oficina em 360° — sistema de gestão para oficinas mecânicas.
+
+Sistema web para oficinas mecânicas pequenas e médias: ordens de serviço, orçamento com aprovação do cliente, agenda, estoque de peças com leitura de código de barras pelo celular e financeiro. Tem um site para o escritório e um app (PWA) para o mecânico usar no box.
+
+**Status:** em desenvolvimento — fase 0 (fundação do back-end).
+
+## Stack
+
+- **Back-end:** Node.js, Express e TypeScript, com PostgreSQL (Prisma) e Redis
+- **Front-end** *(planejado)*: Next.js para o site e para o PWA, com Tailwind CSS
+- **Monorepo:** npm workspaces
+
+## Pré-requisitos
+
+- Node.js na versão do arquivo [`.nvmrc`](.nvmrc)
+- Docker (para o PostgreSQL e o Redis locais)
+
+## Como rodar
+
+*Em construção: esta seção cresce conforme o projeto avança.*
+
+```bash
+npm install
+```
+
+## Licença
+
+Todos os direitos reservados — ver [LICENSE](LICENSE).

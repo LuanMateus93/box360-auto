@@ -1,0 +1,13 @@
+# Dependências e arquivos gerados
+node_modules/
+dist/
+coverage/
+*.log
+
+# Variáveis de ambiente (têm segredo). Só o .env.example vai para o git
+.env
+.env.*
+!.env.example
+
+# Configurações locais do Claude Code (permissões desta máquina)
+.claude/settings.local.json
