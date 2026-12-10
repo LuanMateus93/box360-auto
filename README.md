@@ -12,6 +12,21 @@ Sistema web para oficinas mecânicas pequenas e médias: ordens de serviço, or�
 - **Front-end** _(planejado)_: Next.js para o site e para o PWA, com Tailwind CSS
 - **Monorepo:** npm workspaces
 
+## Estrutura de pastas
+
+```text
+box360-auto/
+├── apps/                # as aplicações: a API e, depois, o site e o app do mecânico
+├── packages/            # código compartilhado entre as aplicações
+├── .husky/              # hooks do git (antes do commit e antes do push)
+├── eslint.config.js     # regras do ESLint
+├── .prettierrc          # regras de formato do Prettier
+├── tsconfig.base.json   # configuração do TypeScript herdada por todos os projetos
+└── package.json         # workspaces, scripts e dependências de desenvolvimento
+```
+
+Cada projeto dentro de `apps/` e `packages/` (ex.: `apps/api`, `packages/shared`) é um workspace do npm, com o seu próprio `package.json`.
+
 ## Pré-requisitos
 
 - Node.js na versão do arquivo [`.nvmrc`](.nvmrc)
