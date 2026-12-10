@@ -1,15 +1,24 @@
-// Monta a API: cria o Express, liga os middlewares e registra as rotas, sem abrir porta.
-// Quem liga o servidor é o server.ts. Os testes (F0-2.6) usam o app direto, sem porta.
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
 import express from 'express';
+import helmet from 'helmet';
 import { healthRoutes } from './modules/health/health.routes';
 
+// Monta o app sem abrir porta (quem abre é o server.ts), para os testes usarem o app direto.
 export function criarApp() {
   const app = express();
 
-  // Lê o corpo das requisições em JSON e coloca o resultado em req.body.
-  app.use(express.json());
+  // A ordem importa: as proteções rodam antes das rotas.
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: ['http://localhost:3000'], // TODO: ler da variável de ambiente
+      credentials: true, // com cookies, o navegador exige a lista exata de origens (nunca "*")
+    }),
+  );
+  app.use(cookieParser());
+  app.use(express.json({ limit: '100kb' }));
 
-  // Rotas de cada módulo.
   app.use(healthRoutes);
 
   return app;
