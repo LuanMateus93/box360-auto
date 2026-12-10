@@ -1,0 +1,31 @@
+{
+  // Regras comuns a todos os projetos do monorepo.
+  // Cada app e pacote tem o seu tsconfig.json com "extends": "../../tsconfig.base.json".
+  "compilerOptions": {
+    // Versão do JavaScript gerado. O Node 24 e os navegadores atuais suportam ES2022.
+    "target": "ES2022",
+    // Só os recursos da linguagem, sem os do navegador (document, window): a API e o shared não têm tela.
+    // O site e o app do mecânico acrescentam "DOM" no tsconfig deles.
+    "lib": ["ES2022"],
+    // Usa import/export (módulos ES), em vez do require() antigo.
+    "module": "ESNext",
+    // Resolve os imports do jeito dos bundlers (tsx, tsup, Next.js): aceita import sem extensão.
+    "moduleResolution": "Bundler",
+
+    // Liga todas as checagens rígidas: null/undefined tratados, sem "any" implícito etc.
+    "strict": true,
+    // lista[0] e objeto[chave] passam a ser "talvez undefined": obriga a checar antes de usar.
+    "noUncheckedIndexedAccess": true,
+
+    // Cada arquivo precisa compilar sozinho: exigido por tsx e tsup, que compilam arquivo por arquivo.
+    "isolatedModules": true,
+    // Permite "import express from 'express'" com bibliotecas escritas no formato antigo (CommonJS).
+    "esModuleInterop": true,
+    // Permite importar arquivos .json com tipos.
+    "resolveJsonModule": true,
+    // Não confere os tipos dentro de node_modules: mais rápido, e o erro de uma biblioteca não trava o projeto.
+    "skipLibCheck": true,
+    // Erro se o import usar maiúsculas diferentes do nome do arquivo (o Windows aceita, o Linux do servidor não).
+    "forceConsistentCasingInFileNames": true
+  }
+}

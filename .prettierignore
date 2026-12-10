@@ -1,0 +1,5 @@
+# Arquivos gerados: o Prettier não formata o que não é escrito à mão.
+# (o Prettier também ignora o que está no .gitignore e a node_modules)
+dist/
+coverage/
+package-lock.json
