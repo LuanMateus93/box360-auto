@@ -16,8 +16,26 @@ export default defineConfig(
   // Regras básicas do JavaScript: variável não usada, código que nunca roda etc.
   js.configs.recommended,
 
-  // Regras do TypeScript (ex.: "any" explícito). Também ensina o ESLint a ler arquivos .ts.
-  tseslint.configs.recommended,
+  // Regras do TypeScript que usam os tipos do código (ex.: promessa sem await, com a
+  // no-floating-promises). Também ensina o ESLint a ler arquivos .ts.
+  tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        // Acha sozinho o tsconfig.json de cada workspace para saber os tipos de cada arquivo.
+        projectService: true,
+        // Pasta de onde procurar os tsconfig: a raiz do monorepo (onde está este arquivo).
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+
+  // Arquivos .js soltos (como este) não estão em nenhum tsconfig: ficam sem as regras que
+  // precisam de tipos, senão o ESLint dá erro de "arquivo fora do projeto".
+  {
+    files: ['**/*.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
 
   // Sempre por último: desliga as regras de formato que brigariam com o Prettier.
   prettier,
