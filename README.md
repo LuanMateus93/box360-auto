@@ -44,6 +44,14 @@ npm run dev   # sobe a API em modo de desenvolvimento
 
 No modo de desenvolvimento, a API reinicia sozinha a cada arquivo salvo.
 
+A API sobe em `http://localhost:3333`. Para conferir se ela está no ar, chame a rota `/health`:
+
+```bash
+curl http://localhost:3333/health   # responde {"status":"ok"}
+```
+
+No PowerShell do Windows, use `curl.exe` em vez de `curl`: lá, `curl` é um apelido para outro comando.
+
 Para gerar e rodar a versão de produção da API (a que vai para o servidor):
 
 ```bash

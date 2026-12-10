@@ -11,3 +11,9 @@ coverage/
 
 # Configurações locais do Claude Code (permissões desta máquina)
 .claude/settings.local.json
+
+# VS Code: só vão para o git as configurações do projeto. Arquivos pessoais
+# (ex.: launch.json com caminho da máquina ou token) ficam de fora
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
