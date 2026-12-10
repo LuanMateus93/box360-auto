@@ -1,3 +1,2 @@
-# Roda antes de cada push: todos os testes. Se algum falhar, o push é barrado.
-# Ainda não há testes; o --if-present deixa passar enquanto não existir o script "test".
+# --if-present: deixa o push passar enquanto ainda não existir o script "test".
 npm test --if-present

@@ -1,10 +1,8 @@
 {
-  // Herda as regras comuns do monorepo (strict, ES2022, sem tipos do navegador).
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // Carrega os tipos do Node (process, Buffer). Desde o TypeScript 6 eles não entram sozinhos.
+    // Desde o TypeScript 6, os tipos do Node (process, Buffer) não entram sozinhos.
     "types": ["node"]
   },
-  // Só o código da API. O build (dist) fica de fora.
   "include": ["src"]
 }

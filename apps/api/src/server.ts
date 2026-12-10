@@ -1,11 +1,9 @@
-// Ponto de entrada da API: liga numa porta o app montado no app.ts.
 import { criarApp } from './app';
 
-const porta = 3333; // fixa por enquanto: vira variável de ambiente na F0-3.2
+const porta = 3333; // TODO: ler da variável de ambiente
 
 criarApp().listen(porta, (erro) => {
-  // No Express 5, se a porta não abrir (ex.: já está em uso), o erro chega aqui.
-  // Sem este if, a API mostraria "ouvindo" mesmo sem estar no ar.
+  // No Express 5, o erro ao abrir a porta (ex.: porta em uso) chega aqui em vez de ser lançado.
   if (erro) throw erro;
-  console.log(`API ouvindo na porta ${porta}`); // provisório: vira o logger na F0-2.4
+  console.log(`API ouvindo na porta ${porta}`); // TODO: trocar pelo logger
 });

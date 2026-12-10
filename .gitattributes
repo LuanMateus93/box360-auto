@@ -1,4 +1,3 @@
-# Todo arquivo de texto usa fim de linha LF (padrão do Linux), no repositório e no PC.
-# Sem isso, o git do Windows troca por CRLF: os hooks do husky quebram
+# LF em todos os arquivos: com o CRLF do Windows, os hooks do husky quebram
 # e o Prettier reclama de todos os arquivos.
 * text=auto eol=lf
