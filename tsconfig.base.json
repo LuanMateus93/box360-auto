@@ -4,6 +4,9 @@
   "compilerOptions": {
     // Versão do JavaScript gerado. O Node 24 e os navegadores atuais suportam ES2022.
     "target": "ES2022",
+    // Só os recursos da linguagem, sem os do navegador (document, window): a API e o shared não têm tela.
+    // O site e o app do mecânico acrescentam "DOM" no tsconfig deles.
+    "lib": ["ES2022"],
     // Usa import/export (módulos ES), em vez do require() antigo.
     "module": "ESNext",
     // Resolve os imports do jeito dos bundlers (tsx, tsup, Next.js): aceita import sem extensão.
