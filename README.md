@@ -36,6 +36,15 @@ Rodar na raiz do projeto:
 | `npm run format`       | Formata todos os arquivos com o Prettier                        |
 | `npm run format:check` | Só confere se os arquivos estão formatados, sem alterar nada    |
 
+## Hooks do git
+
+O `npm install` instala sozinho os hooks do git (com o husky), que conferem o código antes de ele sair da sua máquina:
+
+| Quando               | O que roda                                                                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Antes de cada commit | ESLint e Prettier só nos arquivos do commit (lint-staged). O que dá para corrigir sozinho é corrigido; se sobrar erro, o commit é barrado |
+| Antes de cada push   | Os testes (`npm test`). Se algum falhar, o push é barrado                                                                                 |
+
 ## Licença
 
 Todos os direitos reservados — ver [LICENSE](LICENSE).

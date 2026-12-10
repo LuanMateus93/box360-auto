@@ -1,0 +1,3 @@
+# Roda antes de cada commit: ESLint e Prettier só nos arquivos que estão no commit.
+# O que dá para corrigir sozinho é corrigido; se sobrar erro, o commit é barrado.
+npx lint-staged
