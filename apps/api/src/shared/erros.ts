@@ -1,0 +1,42 @@
+// Os services só lançam estes erros, sem conhecer o Express: quem responde é o tratar-erros.
+export class ErroApp extends Error {
+  constructor(
+    public readonly status: number,
+    // Fixo, para o front decidir o que fazer sem depender do texto da mensagem.
+    public readonly codigo: string,
+    mensagem: string,
+    public readonly campos?: Record<string, string[]>,
+  ) {
+    super(mensagem);
+  }
+}
+
+export class NaoAutenticado extends ErroApp {
+  constructor(mensagem = 'Faça login para continuar.') {
+    super(401, 'NAO_AUTENTICADO', mensagem);
+  }
+}
+
+export class SemPermissao extends ErroApp {
+  constructor(mensagem = 'Você não tem permissão para fazer isso.') {
+    super(403, 'SEM_PERMISSAO', mensagem);
+  }
+}
+
+export class NaoEncontrado extends ErroApp {
+  constructor(mensagem = 'Não encontrado.') {
+    super(404, 'NAO_ENCONTRADO', mensagem);
+  }
+}
+
+export class RegraViolada extends ErroApp {
+  constructor(mensagem: string) {
+    super(409, 'REGRA_VIOLADA', mensagem);
+  }
+}
+
+export class DadosInvalidos extends ErroApp {
+  constructor(campos: Record<string, string[]>, mensagem = 'Dados inválidos.') {
+    super(422, 'DADOS_INVALIDOS', mensagem, campos);
+  }
+}
