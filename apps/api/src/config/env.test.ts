@@ -26,7 +26,7 @@ describe('esquemaEnv', () => {
   });
 
   it('avisa qual variável falta', () => {
-    expect(errosDe({ ...completo, PORT: undefined }).PORT).toEqual(['falta no .env']);
+    expect(errosDe({ ...completo, PORT: undefined }).PORT).toEqual(['não foi definida']);
   });
 
   it('lista todas as que faltam de uma vez', () => {
@@ -34,12 +34,24 @@ describe('esquemaEnv', () => {
   });
 
   it('avisa quando a variável está vazia', () => {
-    expect(errosDe({ ...completo, PORT: '' }).PORT).toEqual(['está vazia no .env']);
+    expect(errosDe({ ...completo, PORT: '' }).PORT).toEqual(['está vazia']);
   });
 
   it('recusa PORT que não é número', () => {
     expect(errosDe({ ...completo, PORT: 'abc' }).PORT).toEqual([
       'precisa ser um número inteiro maior que zero',
+    ]);
+  });
+
+  it.each([
+    ['sem o http://', 'localhost:3000'],
+    ['com barra no fim', 'http://localhost:3000/'],
+    ['com caminho', 'https://exemplo.com/app'],
+    ['com curinga', '*'],
+    ['com vírgula sobrando', 'http://localhost:3000,'],
+  ])('recusa CORS_ORIGINS %s', (_caso, valor) => {
+    expect(errosDe({ ...completo, CORS_ORIGINS: valor }).CORS_ORIGINS).toEqual([
+      'precisa ser como http://localhost:3000, sem barra no fim',
     ]);
   });
 

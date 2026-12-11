@@ -51,7 +51,7 @@ O `apps/api/.env` guarda a configuração da API no seu PC (porta, endereço do 
 
 ```text
 Variáveis de ambiente inválidas:
-✖ falta no .env
+✖ não foi definida
   → at PORT
 ```
 

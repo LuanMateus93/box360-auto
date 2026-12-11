@@ -1,8 +1,17 @@
 import { z } from 'zod';
 
 // Do ambiente só chega texto, ou undefined quando a variável não existe: por isso o erro de tipo
-// vira "falta no .env".
-const obrigatoria = () => z.string({ error: 'falta no .env' }).trim().min(1, 'está vazia no .env');
+// vira "não foi definida".
+const obrigatoria = () => z.string({ error: 'não foi definida' }).trim().min(1, 'está vazia');
+
+// O navegador manda a origem sem caminho e sem barra no fim, e o cors compara o texto inteiro:
+// qualquer diferença bloqueia o site sem nenhum erro na API.
+const origem = z
+  .string()
+  .refine(
+    (texto) => /^https?:/.test(texto) && URL.canParse(texto) && new URL(texto).origin === texto,
+    'precisa ser como http://localhost:3000, sem barra no fim',
+  );
 
 export const esquemaEnv = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -12,7 +21,9 @@ export const esquemaEnv = z.object({
       .int()
       .positive(),
   ),
-  CORS_ORIGINS: obrigatoria().transform((texto) => texto.split(',').map((origem) => origem.trim())),
+  CORS_ORIGINS: obrigatoria()
+    .transform((texto) => texto.split(',').map((item) => item.trim()))
+    .pipe(z.array(origem)),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
   // Sem o protocolo fixo, o z.url() aceita "localhost:5434/box360" (lê "localhost:" como protocolo).
   DATABASE_URL: obrigatoria().pipe(
