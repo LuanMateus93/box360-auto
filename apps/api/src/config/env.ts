@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+// Do ambiente só chega texto, ou undefined quando a variável não existe: por isso o erro de tipo
+// vira "falta no .env".
+const obrigatoria = () => z.string({ error: 'falta no .env' }).trim().min(1, 'está vazia no .env');
+
+export const esquemaEnv = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: obrigatoria().pipe(
+    z.coerce
+      .number<string>({ error: 'precisa ser um número inteiro maior que zero' })
+      .int()
+      .positive(),
+  ),
+  CORS_ORIGINS: obrigatoria().transform((texto) => texto.split(',').map((origem) => origem.trim())),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
+  // Sem o protocolo fixo, o z.url() aceita "localhost:5434/box360" (lê "localhost:" como protocolo).
+  DATABASE_URL: obrigatoria().pipe(
+    z.url({ protocol: /^postgres(ql)?$/, error: 'precisa começar com postgresql://' }),
+  ),
+});
+
+const resultado = esquemaEnv.safeParse(process.env);
+
+if (!resultado.success) {
+  // console.error, e não o logger: o logger depende destas variáveis para ser criado.
+  console.error(`Variáveis de ambiente inválidas:\n${z.prettifyError(resultado.error)}`);
+  process.exit(1);
+}
+
+export const env = resultado.data;

@@ -1,0 +1,16 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    // Aqui, e não num .env.test: o .gitignore ignora os .env.*, e o CI ficaria sem eles.
+    // São valores de teste, sem segredo.
+    env: {
+      NODE_ENV: 'test',
+      PORT: '3333',
+      CORS_ORIGINS: 'http://localhost:3000',
+      // Sem isto, cada teste imprimiria as linhas de log no meio do resultado.
+      LOG_LEVEL: 'silent',
+      DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360_teste',
+    },
+  },
+});

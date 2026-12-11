@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import { env } from './config/env';
 import { healthRoutes } from './modules/health/health.routes';
 import { registrarRequisicoes } from './shared/middlewares/registrar-requisicoes';
 import { rotaNaoEncontrada } from './shared/middlewares/rota-nao-encontrada';
@@ -17,7 +18,7 @@ export function criarApp() {
   app.use(registrarRequisicoes);
   app.use(
     cors({
-      origin: ['http://localhost:3000'], // TODO: ler da variável de ambiente
+      origin: env.CORS_ORIGINS,
       credentials: true, // com cookies, o navegador exige a lista exata de origens (nunca "*")
     }),
   );

@@ -39,12 +39,23 @@ Cada projeto dentro de `apps/` e `packages/` (ex.: `apps/api`, `packages/shared`
 _Em construção: esta seção cresce conforme o projeto avança._
 
 ```bash
-npm install            # instala as dependências de todos os projetos e os hooks do git
-docker compose up -d   # sobe o PostgreSQL em segundo plano
-npm run dev            # sobe a API em modo de desenvolvimento
+npm install                              # instala as dependências de todos os projetos e os hooks do git
+cp apps/api/.env.example apps/api/.env   # cria a configuração da API (só na primeira vez)
+docker compose up -d                     # sobe o PostgreSQL em segundo plano
+npm run dev                              # sobe a API em modo de desenvolvimento
 ```
 
 No modo de desenvolvimento, a API reinicia sozinha a cada arquivo salvo.
+
+O `apps/api/.env` guarda a configuração da API no seu PC (porta, endereço do banco, sites que podem chamar a API) e não vai para o git. Cada variável está explicada no [`apps/api/.env.example`](apps/api/.env.example). Ao ligar, a API confere todas: se faltar alguma ou alguma estiver errada, ela não sobe e diz qual é.
+
+```text
+Variáveis de ambiente inválidas:
+✖ falta no .env
+  → at PORT
+```
+
+Uma variável que já existe no sistema vale mais do que a do `.env`. É assim que o servidor de produção passa os valores dele, sem arquivo `.env`.
 
 O `docker compose up -d` sobe o PostgreSQL 18 na porta `5434`, que só aceita conexões do próprio PC. Os dados ficam num volume do Docker e continuam lá quando o container é recriado.
 

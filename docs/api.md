@@ -61,7 +61,8 @@ Configurados em [`apps/api/src/shared/logger.ts`](../apps/api/src/shared/logger.
 
 - **Em produção** (`NODE_ENV=production`): uma linha em JSON por evento, para filtrar nos logs do servidor.
 - **Em desenvolvimento:** texto legível no terminal, pelo `pino-pretty`.
-- **Nos testes** (`NODE_ENV=test`, que o Vitest põe sozinho): log desligado, para a saída mostrar só o resultado dos testes.
+- **Nível mínimo:** variável `LOG_LEVEL` (`debug`, `info`, `warn`, `error` ou `silent`).
+- **Nos testes:** log desligado (`LOG_LEVEL=silent`, no [`vitest.config.ts`](../apps/api/vitest.config.ts)), para a saída mostrar só o resultado dos testes.
 - **Nível pelo status:** `info` nas respostas de sucesso, `warn` nos erros `4xx` e `error` nos `5xx`.
 - **Num `500`:** a linha da requisição leva o erro completo, com a pilha, no campo `err`.
 - **Da resposta, só o status** entra no log, sem os cabeçalhos.
@@ -77,7 +78,8 @@ Configurados em [`apps/api/src/shared/logger.ts`](../apps/api/src/shared/logger.
 
 ## CORS
 
-- **Sites permitidos:** `http://localhost:3000` (o site, em desenvolvimento).
+- **Sites permitidos:** os da variável `CORS_ORIGINS`, separados por vírgula. No PC: o site (`http://localhost:3000`) e o app do mecânico (`http://localhost:3001`).
+- **O endereço tem que ser exato:** sem barra no fim (`http://localhost:3000/` não funciona) e com a porta.
 - **Com cookies (`credentials: true`):** o navegador manda os cookies de login junto com a chamada.
 - **Nunca `*`:** quando há cookies, o navegador só aceita a resposta se a API disser o endereço exato do site.
 
