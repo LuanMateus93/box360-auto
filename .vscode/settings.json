@@ -1,6 +1,4 @@
 {
-  // Quem formata o código é o Prettier (precisa da extensão "Prettier - Code formatter").
   "editor.defaultFormatter": "esbenp.prettier-vscode",
-  // Formata o arquivo toda vez que ele é salvo.
   "editor.formatOnSave": true
 }

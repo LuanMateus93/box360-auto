@@ -17,6 +17,7 @@ Sistema web para oficinas mecânicas pequenas e médias: ordens de serviço, or�
 ```text
 box360-auto/
 ├── apps/                # as aplicações: a API e, depois, o site e o app do mecânico
+│   └── api/             # a API do sistema
 ├── packages/            # código compartilhado entre as aplicações
 ├── .husky/              # hooks do git (antes do commit e antes do push)
 ├── eslint.config.js     # regras do ESLint
@@ -37,8 +38,28 @@ Cada projeto dentro de `apps/` e `packages/` (ex.: `apps/api`, `packages/shared`
 _Em construção: esta seção cresce conforme o projeto avança._
 
 ```bash
-npm install
+npm install   # instala as dependências de todos os projetos e os hooks do git
+npm run dev   # sobe a API em modo de desenvolvimento
 ```
+
+No modo de desenvolvimento, a API reinicia sozinha a cada arquivo salvo.
+
+A API sobe em `http://localhost:3333`. Para conferir se ela está no ar, chame a rota `/health`:
+
+```bash
+curl http://localhost:3333/health   # responde {"status":"ok"}
+```
+
+No PowerShell do Windows, use `curl.exe` em vez de `curl`: lá, `curl` é um apelido para outro comando.
+
+Para gerar e rodar a versão de produção da API (a que vai para o servidor):
+
+```bash
+npm run build -w @box360/api   # gera apps/api/dist/server.js
+npm run start -w @box360/api   # roda o arquivo gerado
+```
+
+O `-w @box360/api` roda o comando dentro do workspace da API.
 
 ## Scripts
 
@@ -46,6 +67,8 @@ Rodar na raiz do projeto:
 
 | Comando                | O que faz                                                       |
 | ---------------------- | --------------------------------------------------------------- |
+| `npm run dev`          | Sobe a API em modo de desenvolvimento                           |
+| `npm test`             | Roda os testes automáticos (Vitest) de todos os projetos        |
 | `npm run typecheck`    | Confere os tipos do TypeScript em todos os projetos do monorepo |
 | `npm run lint`         | Procura erros e más práticas no código com o ESLint             |
 | `npm run format`       | Formata todos os arquivos com o Prettier                        |
@@ -55,10 +78,10 @@ Rodar na raiz do projeto:
 
 O `npm install` instala sozinho os hooks do git (com o husky), que conferem o código antes de ele sair da sua máquina:
 
-| Quando               | O que roda                                                                                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Antes de cada commit | ESLint e Prettier só nos arquivos do commit (lint-staged). O que dá para corrigir sozinho é corrigido; se sobrar erro, o commit é barrado |
-| Antes de cada push   | Os testes (`npm test`). Se algum falhar, o push é barrado                                                                                 |
+| Quando               | O que roda                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antes de cada commit | Só nos arquivos do commit (lint-staged): ESLint e Prettier, que corrigem sozinhos o que dá, e os testes que dependem desses arquivos (`vitest related`). Se sobrar erro ou algum teste falhar, o commit é barrado |
+| Antes de cada push   | Todos os testes (`npm test`). Se algum falhar, o push é barrado                                                                                                                                                   |
 
 ## Licença
 

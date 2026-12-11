@@ -1,9 +1,3 @@
 {
-  // Extensões recomendadas: o VS Code sugere instalar ao abrir o projeto.
-  "recommendations": [
-    // Mostra os avisos do ESLint direto no editor, sublinhando o código.
-    "dbaeumer.vscode-eslint",
-    // Formata com o Prettier, usando o .prettierrc do projeto.
-    "esbenp.prettier-vscode"
-  ]
+  "recommendations": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"]
 }

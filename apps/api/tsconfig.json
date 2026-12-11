@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Desde o TypeScript 6, os tipos do Node (process, Buffer) não entram sozinhos.
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

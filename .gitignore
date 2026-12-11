@@ -1,13 +1,17 @@
-# Dependências e arquivos gerados
 node_modules/
 dist/
 coverage/
 *.log
 
-# Variáveis de ambiente (têm segredo). Só o .env.example vai para o git
+# Têm segredo: só o .env.example vai para o git
 .env
 .env.*
 !.env.example
 
-# Configurações locais do Claude Code (permissões desta máquina)
+# Permissões do Claude Code desta máquina
 .claude/settings.local.json
+
+# Só as configurações do projeto; arquivos pessoais (ex.: launch.json com token) ficam de fora
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
