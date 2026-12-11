@@ -1,0 +1,23 @@
+services:
+  postgres:
+    # Mesma versão principal do Neon, o banco de produção
+    image: postgres:18
+    environment:
+      POSTGRES_USER: box360
+      # Senha só do ambiente local; a de produção fica no painel do Neon
+      POSTGRES_PASSWORD: box360
+      POSTGRES_DB: box360
+    ports:
+      # 127.0.0.1: só este PC acessa, a rede não.
+      # 5434 para não brigar com um PostgreSQL instalado direto no sistema (porta 5432)
+      - '127.0.0.1:5434:5432'
+    volumes:
+      # A partir do 18, a imagem guarda os dados numa subpasta por versão (18/docker) dentro desta
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U box360 -d box360']
+      interval: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
