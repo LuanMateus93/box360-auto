@@ -11,7 +11,7 @@ Toda requisição passa por estes middlewares, nesta ordem. Eles são ligados em
 | Ordem | Middleware             | O que faz                                                                                                                                        |
 | ----- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1     | `helmet`               | Acrescenta cabeçalhos de segurança em toda resposta (ex.: `X-Content-Type-Options: nosniff` e `Content-Security-Policy`) e tira o `X-Powered-By` |
-| 2     | `registrarRequisicoes` | Registra uma linha de log por requisição, com o `pino-http`: método, endereço, status e tempo de resposta                                        |
+| 2     | `registrarRequisicoes` | Registra uma linha de log por requisição, com o `pino-http`: método, modelo da rota, status e tempo de resposta                                  |
 | 3     | `cors`                 | Diz ao navegador quais sites podem chamar a API, com cookies                                                                                     |
 | 4     | `cookie-parser`        | Lê os cookies da requisição e entrega prontos em `req.cookies`                                                                                   |
 | 5     | `express.json`         | Lê o corpo em JSON e entrega pronto em `req.body`                                                                                                |
@@ -68,7 +68,12 @@ Configurados em [`apps/api/src/shared/logger.ts`](../apps/api/src/shared/logger.
 - **Dados escondidos:** o cookie e o `Authorization` da requisição saem como `[Redacted]`, e também os campos `senha`, `token`, `cpf` e `cnpj`.
 - **Limite:** esses quatro campos só são escondidos na raiz do objeto do log ou um nível abaixo (`{ usuario: { senha } }`). Mais fundo do que isso, o valor aparece: nunca mande um objeto inteiro com dados pessoais para o log.
 - O `pino-http` não registra o corpo da requisição.
-- **O endereço entra inteiro no log** (o campo `url`, com a query): **nunca mande senha ou token na URL**, nem no caminho (`/convites/abc123`) nem na query (`?token=abc123`). Mande no corpo ou num cabeçalho. Os dados escondidos acima não ajudam aqui: eles são escolhidos pelo nome do campo, e na URL o token fica no meio de um texto.
+- **O endereço chamado não entra no log.** No lugar dele entram:
+  - o **modelo da rota** (`"rota": "GET /convites/:token"`), e não `/convites/abc123`;
+  - os **`params`**, que passam pelos dados escondidos acima (`"params": { "token": "[Redacted]" }`; um `id` aparece normalmente);
+  - da busca, **só os nomes dos filtros** (`"filtros": ["cpf"]`), sem os valores.
+- **Numa rota que não existe (`404`)** não há modelo: entra o caminho chamado, sem a query.
+- **Mesmo assim, nunca mande senha ou token na URL** (nem no caminho, nem na query): ela também fica no histórico do navegador e nos logs dos servidores no meio do caminho. Mande no corpo ou num cabeçalho.
 
 ## CORS
 
