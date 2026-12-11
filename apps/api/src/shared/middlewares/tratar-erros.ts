@@ -29,10 +29,14 @@ function paraErroApp(erro: unknown): ErroApp {
 
 // O express.json recusa o corpo antes de qualquer rota, com um erro que já traz o status 4xx.
 // Sem isto, um JSON quebrado viraria 500.
+// O "expose: true" (marca do pacote http-errors, usado pelo express.json) separa esse erro do de outras
+// bibliotecas: um 401 vindo de um serviço externo não é culpa de quem chamou a API, então vira 500.
 function deErroHttp(erro: unknown): ErroApp | undefined {
   if (
     typeof erro !== 'object' ||
     erro === null ||
+    !('expose' in erro) ||
+    erro.expose !== true ||
     !('status' in erro) ||
     typeof erro.status !== 'number' ||
     erro.status >= 500
