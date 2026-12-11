@@ -1,9 +1,10 @@
 import pino from 'pino';
 
-const emDesenvolvimento = process.env.NODE_ENV !== 'production'; // TODO: ler do env validado
+const ambiente = process.env.NODE_ENV ?? 'development'; // TODO: ler do env validado
 
 export const logger = pino({
-  level: 'info', // TODO: ler da variável de ambiente LOG_LEVEL
+  // O Vitest roda com NODE_ENV=test: sem isto, cada teste imprimiria as linhas de log no meio do resultado.
+  level: ambiente === 'test' ? 'silent' : 'info', // TODO: ler da variável de ambiente LOG_LEVEL
   // Log com senha, token ou documento é vazamento de dado pessoal (LGPD).
   // O curinga "*" cobre só um nível: "*.senha" esconde { usuario: { senha } }, mas não { senha }.
   redact: [
@@ -20,5 +21,5 @@ export const logger = pino({
     '*.cnpj',
   ],
   // Em produção sai JSON puro, que dá para filtrar nos logs do Render.
-  transport: emDesenvolvimento ? { target: 'pino-pretty' } : undefined,
+  transport: ambiente === 'development' ? { target: 'pino-pretty' } : undefined,
 });

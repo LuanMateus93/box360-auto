@@ -61,6 +61,7 @@ Configurados em [`apps/api/src/shared/logger.ts`](../apps/api/src/shared/logger.
 
 - **Em produção** (`NODE_ENV=production`): uma linha em JSON por evento, para filtrar nos logs do servidor.
 - **Em desenvolvimento:** texto legível no terminal, pelo `pino-pretty`.
+- **Nos testes** (`NODE_ENV=test`, que o Vitest põe sozinho): log desligado, para a saída mostrar só o resultado dos testes.
 - **Nível pelo status:** `info` nas respostas de sucesso, `warn` nos erros `4xx` e `error` nos `5xx`.
 - **Num `500`:** a linha da requisição leva o erro completo, com a pilha, no campo `err`.
 - **Da resposta, só o status** entra no log, sem os cabeçalhos.

@@ -68,6 +68,7 @@ Rodar na raiz do projeto:
 | Comando                | O que faz                                                       |
 | ---------------------- | --------------------------------------------------------------- |
 | `npm run dev`          | Sobe a API em modo de desenvolvimento                           |
+| `npm test`             | Roda os testes automáticos (Vitest) de todos os projetos        |
 | `npm run typecheck`    | Confere os tipos do TypeScript em todos os projetos do monorepo |
 | `npm run lint`         | Procura erros e más práticas no código com o ESLint             |
 | `npm run format`       | Formata todos os arquivos com o Prettier                        |
@@ -77,10 +78,10 @@ Rodar na raiz do projeto:
 
 O `npm install` instala sozinho os hooks do git (com o husky), que conferem o código antes de ele sair da sua máquina:
 
-| Quando               | O que roda                                                                                                                                |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Antes de cada commit | ESLint e Prettier só nos arquivos do commit (lint-staged). O que dá para corrigir sozinho é corrigido; se sobrar erro, o commit é barrado |
-| Antes de cada push   | Os testes (`npm test`). Se algum falhar, o push é barrado                                                                                 |
+| Quando               | O que roda                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antes de cada commit | Só nos arquivos do commit (lint-staged): ESLint e Prettier, que corrigem sozinhos o que dá, e os testes que dependem desses arquivos (`vitest related`). Se sobrar erro ou algum teste falhar, o commit é barrado |
+| Antes de cada push   | Todos os testes (`npm test`). Se algum falhar, o push é barrado                                                                                                                                                   |
 
 ## Licença
 
