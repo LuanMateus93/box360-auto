@@ -8,7 +8,7 @@ Sistema web para oficinas mecânicas pequenas e médias: ordens de serviço, or�
 
 ## Stack
 
-- **Back-end:** Node.js, Express e TypeScript, com PostgreSQL (Prisma) e Redis
+- **Back-end:** Node.js, Express e TypeScript, com PostgreSQL (Prisma)
 - **Front-end** _(planejado)_: Next.js para o site e para o PWA, com Tailwind CSS
 - **Monorepo:** npm workspaces
 
@@ -20,6 +20,7 @@ box360-auto/
 │   └── api/             # a API do sistema
 ├── packages/            # código compartilhado entre as aplicações
 ├── .husky/              # hooks do git (antes do commit e antes do push)
+├── docker-compose.yml   # PostgreSQL para rodar no PC
 ├── eslint.config.js     # regras do ESLint
 ├── .prettierrc          # regras de formato do Prettier
 ├── tsconfig.base.json   # configuração do TypeScript herdada por todos os projetos
@@ -31,18 +32,39 @@ Cada projeto dentro de `apps/` e `packages/` (ex.: `apps/api`, `packages/shared`
 ## Pré-requisitos
 
 - Node.js na versão do arquivo [`.nvmrc`](.nvmrc)
-- Docker (para o PostgreSQL e o Redis locais)
+- Docker (para o PostgreSQL local)
 
 ## Como rodar
 
 _Em construção: esta seção cresce conforme o projeto avança._
 
 ```bash
-npm install   # instala as dependências de todos os projetos e os hooks do git
-npm run dev   # sobe a API em modo de desenvolvimento
+npm install                              # instala as dependências de todos os projetos e os hooks do git
+cp apps/api/.env.example apps/api/.env   # cria a configuração da API (só na primeira vez)
+docker compose up -d                     # sobe o PostgreSQL em segundo plano
+npm run dev                              # sobe a API em modo de desenvolvimento
 ```
 
 No modo de desenvolvimento, a API reinicia sozinha a cada arquivo salvo.
+
+O `apps/api/.env` guarda a configuração da API no seu PC (porta, endereço do banco, sites que podem chamar a API) e não vai para o git. Cada variável está explicada no [`apps/api/.env.example`](apps/api/.env.example). Ao ligar, a API confere todas: se faltar alguma ou alguma estiver errada, ela não sobe e diz qual é.
+
+```text
+Variáveis de ambiente inválidas:
+✖ não foi definida
+  → at PORT
+```
+
+Uma variável que já existe no sistema vale mais do que a do `.env`. É assim que o servidor de produção passa os valores dele, sem arquivo `.env`.
+
+O `docker compose up -d` sobe o PostgreSQL 18 na porta `5434`, que só aceita conexões do próprio PC. Os dados ficam num volume do Docker e continuam lá quando o container é recriado.
+
+```bash
+docker compose ps     # mostra se o banco está no ar (healthy)
+docker compose down   # para e remove o container, mantendo os dados
+```
+
+Cuidado: `docker compose down -v` apaga também o volume, ou seja, todos os dados do banco.
 
 A API sobe em `http://localhost:3333`. Para conferir se ela está no ar, chame a rota `/health`:
 

@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { esquemaEnv } from './env';
+
+const completo = {
+  PORT: '3333',
+  CORS_ORIGINS: 'http://localhost:3000, http://localhost:3001',
+  DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
+};
+
+function errosDe(dados: Record<string, string | undefined>) {
+  const resultado = esquemaEnv.safeParse(dados);
+  if (resultado.success) throw new Error('o esquema aceitou o que devia recusar');
+  return z.flattenError(resultado.error).fieldErrors;
+}
+
+describe('esquemaEnv', () => {
+  it('converte os textos do ambiente nos tipos certos', () => {
+    expect(esquemaEnv.parse(completo)).toEqual({
+      NODE_ENV: 'development',
+      PORT: 3333,
+      CORS_ORIGINS: ['http://localhost:3000', 'http://localhost:3001'],
+      LOG_LEVEL: 'info',
+      DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
+    });
+  });
+
+  it('avisa qual variável falta', () => {
+    expect(errosDe({ ...completo, PORT: undefined }).PORT).toEqual(['não foi definida']);
+  });
+
+  it('lista todas as que faltam de uma vez', () => {
+    expect(Object.keys(errosDe({}))).toEqual(['PORT', 'CORS_ORIGINS', 'DATABASE_URL']);
+  });
+
+  it('avisa quando a variável está vazia', () => {
+    expect(errosDe({ ...completo, PORT: '' }).PORT).toEqual(['está vazia']);
+  });
+
+  it('recusa PORT que não é número', () => {
+    expect(errosDe({ ...completo, PORT: 'abc' }).PORT).toEqual([
+      'precisa ser um número inteiro maior que zero',
+    ]);
+  });
+
+  it.each([
+    ['sem o http://', 'localhost:3000'],
+    ['com barra no fim', 'http://localhost:3000/'],
+    ['com caminho', 'https://exemplo.com/app'],
+    ['com curinga', '*'],
+    ['com vírgula sobrando', 'http://localhost:3000,'],
+  ])('recusa CORS_ORIGINS %s', (_caso, valor) => {
+    expect(errosDe({ ...completo, CORS_ORIGINS: valor }).CORS_ORIGINS).toEqual([
+      'precisa ser como http://localhost:3000, sem barra no fim',
+    ]);
+  });
+
+  it('recusa DATABASE_URL sem o postgresql://', () => {
+    expect(errosDe({ ...completo, DATABASE_URL: 'localhost:5434/box360' }).DATABASE_URL).toEqual([
+      'precisa começar com postgresql://',
+    ]);
+  });
+});
