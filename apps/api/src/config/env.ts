@@ -14,7 +14,12 @@ const origem = z
   );
 
 export const esquemaEnv = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Sem valor padrão: se faltasse em produção, a API ligaria em modo development sem nenhum aviso.
+  NODE_ENV: obrigatoria().pipe(
+    z.enum(['development', 'test', 'production'], {
+      error: 'precisa ser development, test ou production',
+    }),
+  ),
   PORT: obrigatoria().pipe(
     z.coerce
       .number<string>({ error: 'precisa ser um número inteiro maior que zero' })
