@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { esquemaEnv } from './env';
 
 const completo = {
+  NODE_ENV: 'development',
   PORT: '3333',
   CORS_ORIGINS: 'http://localhost:3000, http://localhost:3001',
   DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
@@ -30,11 +31,17 @@ describe('esquemaEnv', () => {
   });
 
   it('lista todas as que faltam de uma vez', () => {
-    expect(Object.keys(errosDe({}))).toEqual(['PORT', 'CORS_ORIGINS', 'DATABASE_URL']);
+    expect(Object.keys(errosDe({}))).toEqual(['NODE_ENV', 'PORT', 'CORS_ORIGINS', 'DATABASE_URL']);
   });
 
   it('avisa quando a variável está vazia', () => {
     expect(errosDe({ ...completo, PORT: '' }).PORT).toEqual(['está vazia']);
+  });
+
+  it('recusa NODE_ENV fora da lista', () => {
+    expect(errosDe({ ...completo, NODE_ENV: 'prod' }).NODE_ENV).toEqual([
+      'precisa ser development, test ou production',
+    ]);
   });
 
   it('recusa PORT que não é número', () => {
