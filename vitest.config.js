@@ -4,6 +4,6 @@ import { defineConfig } from 'vitest/config';
 // e os testes rodariam sem as variáveis de ambiente.
 export default defineConfig({
   test: {
-    projects: ['apps/*'],
+    projects: ['apps/*', 'packages/*'],
   },
 });
