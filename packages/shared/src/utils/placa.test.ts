@@ -17,9 +17,12 @@ describe('placaValida', () => {
     expect(placaValida(texto)).toBe(true);
   });
 
-  it.each(['AB12345', 'ABCD123', 'ABC12D3', '', '1234ABC', 'ABC12345'])('recusa "%s"', (texto) => {
-    expect(placaValida(texto)).toBe(false);
-  });
+  it.each(['AB12345', 'ABCD123', 'ABC12D3', '', '1234ABC', 'ABC12345', 'XABC1234'])(
+    'recusa "%s"',
+    (texto) => {
+      expect(placaValida(texto)).toBe(false);
+    },
+  );
 });
 
 describe('formatarPlaca', () => {
