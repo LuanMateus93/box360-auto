@@ -19,6 +19,7 @@ box360-auto/
 ├── apps/                # as aplicações: a API e, depois, o site e o app do mecânico
 │   └── api/             # a API do sistema
 ├── packages/            # código compartilhado entre as aplicações
+│   └── shared/          # regras, tipos e constantes usados pela API e pelos apps
 ├── .husky/              # hooks do git (antes do commit e antes do push)
 ├── docker-compose.yml   # PostgreSQL para rodar no PC
 ├── eslint.config.js     # regras do ESLint
@@ -28,6 +29,20 @@ box360-auto/
 ```
 
 Cada projeto dentro de `apps/` e `packages/` (ex.: `apps/api`, `packages/shared`) é um workspace do npm, com o seu próprio `package.json`.
+
+### O pacote `@box360/shared`
+
+Guarda o que precisa valer igual na API, no site e no app do mecânico: validações, tipos, constantes e funções puras. Assim cada regra é escrita uma vez só.
+
+Ele não é publicado no npm. Quem usa declara a dependência no seu `package.json` (`"@box360/shared": "*"`), roda `npm install` na raiz e importa pelo nome:
+
+```ts
+import { NOME_SISTEMA } from '@box360/shared';
+```
+
+- **Só sai o que está no `src/index.ts`:** um arquivo novo do pacote precisa ser exportado lá para os outros projetos enxergarem.
+- **Não tem build próprio:** o `package.json` dele aponta direto para o TypeScript, e quem usa compila junto. No build da API, o `tsup.config.ts` embute o pacote no `dist/server.js`.
+- **Nada de tela e nada que só funcione no servidor** (ex.: `fs`, `process`, Prisma), porque o mesmo código roda também no navegador.
 
 ## Pré-requisitos
 

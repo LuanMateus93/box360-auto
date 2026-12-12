@@ -1,0 +1,6 @@
+{
+  // Sem "types": ["node"], de propósito: o shared também roda no navegador, e assim o TypeScript
+  // acusa o uso de process, Buffer e outros recursos que só o Node tem.
+  "extends": "../../tsconfig.base.json",
+  "include": ["src"]
+}
