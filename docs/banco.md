@@ -42,13 +42,14 @@ Rodar na raiz do projeto, com o PostgreSQL ligado (`docker compose up -d`). Eles
    npm exec -w @box360/api prisma generate
    ```
 
-4. Aplique a migration também no banco dos testes. Sem isto, o `npm test` falha com `The table ... does not exist`:
+4. Leia o `migration.sql` criado, para conferir se ele faz só o que você queria.
+5. Aplique a migration também no banco dos testes. Sem isto, o `npm test` falha com `The table ... does not exist`:
 
    ```bash
    npm run db:teste -w @box360/api
    ```
 
-5. Leia o `migration.sql` criado e envie no mesmo commit do `schema.prisma`.
+6. Envie o `migration.sql` no mesmo commit do `schema.prisma`.
 
 **Quando o `git pull` trouxer uma migration nova,** rode o `db:migrate`, para aplicá-la no seu banco, o `prisma generate` do passo 3, para atualizar o client, e o `db:teste`, para o banco dos testes.
 
@@ -69,6 +70,17 @@ O seed coloca no banco a lista de permissões, que fica em [`packages/shared/src
 - **Pode rodar quantas vezes quiser:** ele cria a permissão que falta e atualiza a que já existe, sem duplicar.
 - **Rode de novo sempre que a lista mudar,** junto com o `db:teste`.
 - **Ele não apaga:** uma permissão retirada da lista continua no banco. Para tirar ou trocar um `codigo`, faça também uma migration.
+
+## Recomeçar o banco dos testes
+
+O `db:teste` cria e atualiza, mas não apaga. Se você rodar ele numa branch com uma permissão ou migration nova e depois voltar para outra branch, o que é da primeira continua no banco, e os testes podem falhar (ex.: `expected 31 to be 30`).
+
+Nesse caso, apague o banco dos testes e crie de novo. O de desenvolvimento não é afetado:
+
+```bash
+docker compose exec postgres dropdb -U box360 box360_teste
+npm run db:teste -w @box360/api
+```
 
 ## Convenções
 
