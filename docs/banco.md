@@ -43,6 +43,8 @@ Rodar na raiz do projeto, com o PostgreSQL ligado (`docker compose up -d`). Eles
 
 4. Leia o `migration.sql` criado e envie no mesmo commit do `schema.prisma`.
 
+**Quando o `git pull` trouxer uma migration nova,** rode o `db:migrate`, para aplicá-la no seu banco, e o `prisma generate` do passo 3, para atualizar o client.
+
 **Nunca edite uma migration que já foi aplicada.** Quem já rodou a versão antiga não roda a editada, e os bancos ficam diferentes. Para corrigir, crie outra migration.
 
 **Para renomear, apagar ou mudar o tipo de uma coluna, leia o SQL antes de aplicar.** O Prisma não sabe que foi uma renomeação: ele apaga a coluna, com os dados, e cria outra vazia.
