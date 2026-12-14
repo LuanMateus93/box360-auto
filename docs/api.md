@@ -23,9 +23,9 @@ As proteções vêm antes das rotas para valer em todas elas, inclusive nas que 
 
 ## Documentação das rotas (Swagger)
 
-Com a API em desenvolvimento, `http://localhost:3333/docs` mostra todas as rotas. O botão **Try it out** chama a rota ali mesmo, de verdade, no banco do seu PC.
+Com a API em desenvolvimento, `http://localhost:3333/docs` mostra as rotas registradas na documentação. Uma rota sem registro funciona, mas não aparece lá, e nada avisa. O botão **Try it out** chama a rota ali mesmo, de verdade, no banco do seu PC.
 
-**Só existe com `NODE_ENV=development`.** Em produção e nos testes, `/docs` responde `404`, para não deixar o mapa de todas as rotas aberto na internet.
+**Só existe com `NODE_ENV=development`.** Em produção e nos testes, `/docs` responde `404`, para não deixar o mapa das rotas aberto na internet.
 
 Cada rota se registra no próprio arquivo de rotas, usando os schemas do Zod:
 

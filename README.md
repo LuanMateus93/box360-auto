@@ -96,7 +96,7 @@ curl http://localhost:3333/health   # responde {"status":"ok"}
 
 No PowerShell do Windows, use `curl.exe` em vez de `curl`: lá, `curl` é um apelido para outro comando.
 
-Para ver todas as rotas e chamar cada uma pelo navegador, abra `http://localhost:3333/docs` (Swagger). Essa página só existe em desenvolvimento: em produção, `/docs` responde `404`.
+Para ver as rotas da API e chamar cada uma pelo navegador, abra `http://localhost:3333/docs` (Swagger). Essa página só existe em desenvolvimento: em produção, `/docs` responde `404`.
 
 Para gerar e rodar a versão de produção da API (a que vai para o servidor):
 

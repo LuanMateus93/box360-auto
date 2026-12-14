@@ -1,8 +1,9 @@
 import express, { type RequestHandler } from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { criarApp } from './app';
+import { env } from './config/env';
 import { tratarErros } from './shared/middlewares/tratar-erros';
 
 const app = criarApp();
@@ -39,11 +40,23 @@ describe('segurança', () => {
 });
 
 describe('documentação', () => {
-  // Aqui o NODE_ENV é test: se a página aparecesse fora do desenvolvimento, este teste acusaria.
-  it('não mostra o Swagger fora do desenvolvimento', async () => {
-    const resposta = await request(app).get('/docs');
+  const ambienteDosTestes = env.NODE_ENV;
 
-    expect(resposta.status).toBe(404);
+  afterEach(() => {
+    env.NODE_ENV = ambienteDosTestes;
+  });
+
+  it.each([
+    ['development', 200],
+    ['test', 404],
+    ['production', 404],
+  ] as const)('com NODE_ENV=%s, o Swagger responde %i', async (ambiente, status) => {
+    env.NODE_ENV = ambiente;
+
+    // Um app novo: a página é ligada ou não na hora em que o app é montado.
+    const resposta = await request(criarApp()).get('/docs/');
+
+    expect(resposta.status).toBe(status);
   });
 });
 
