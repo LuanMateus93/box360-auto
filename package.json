@@ -27,6 +27,9 @@
       "prettier --write"
     ]
   },
+  "scarfSettings": {
+    "enabled": false
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",

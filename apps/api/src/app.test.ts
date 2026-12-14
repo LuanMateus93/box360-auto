@@ -38,6 +38,15 @@ describe('segurança', () => {
   });
 });
 
+describe('documentação', () => {
+  // Aqui o NODE_ENV é test: se a página aparecesse fora do desenvolvimento, este teste acusaria.
+  it('não mostra o Swagger fora do desenvolvimento', async () => {
+    const resposta = await request(app).get('/docs');
+
+    expect(resposta.status).toBe(404);
+  });
+});
+
 describe('erros', () => {
   it('responde 404 no formato padrão quando a rota não existe', async () => {
     const resposta = await request(app).get('/nao-existe');
