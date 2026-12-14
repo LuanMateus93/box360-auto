@@ -1,5 +1,7 @@
 # Box360 Auto
 
+[![CI](https://github.com/LuanMateus93/box360-auto/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LuanMateus93/box360-auto/actions/workflows/ci.yml)
+
 > Sua oficina em 360° — sistema de gestão para oficinas mecânicas.
 
 Sistema web para oficinas mecânicas pequenas e médias: ordens de serviço, orçamento com aprovação do cliente, agenda, estoque de peças com leitura de código de barras pelo celular e financeiro. Tem um site para o escritório e um app (PWA) para o mecânico usar no box.
@@ -20,7 +22,7 @@ box360-auto/
 │   └── api/             # a API do sistema
 ├── packages/            # código compartilhado entre as aplicações
 │   └── shared/          # regras, tipos e constantes usados pela API e pelos apps
-├── docker/              # script que cria o banco dos testes
+├── .github/workflows/   # o CI: conferências que o GitHub roda sozinho
 ├── .husky/              # hooks do git (antes do commit e antes do push)
 ├── docker-compose.yml   # PostgreSQL para rodar no PC
 ├── eslint.config.js     # regras do ESLint
@@ -60,6 +62,7 @@ cp apps/api/.env.example apps/api/.env   # cria a configuração da API (só na 
 docker compose up -d                     # sobe o PostgreSQL em segundo plano
 npm run db:migrate -w @box360/api        # cria as tabelas no banco
 npm run db:seed -w @box360/api           # preenche as permissões do sistema
+npm run db:teste -w @box360/api          # cria e prepara o banco dos testes automáticos
 npm run dev                              # sobe a API em modo de desenvolvimento
 ```
 
@@ -77,7 +80,7 @@ Variáveis de ambiente inválidas:
 
 Uma variável que já existe no sistema vale mais do que a do `.env`. É assim que o servidor de produção passa os valores dele, sem arquivo `.env`.
 
-O `docker compose up -d` sobe o PostgreSQL 18 na porta `5434`, que só aceita conexões do próprio PC. Os dados ficam num volume do Docker e continuam lá quando o container é recriado. São dois bancos: o `box360`, para desenvolver, e o `box360_teste`, só dos testes automáticos.
+O `docker compose up -d` sobe o PostgreSQL 18 na porta `5434`, que só aceita conexões do próprio PC. Os dados ficam num volume do Docker e continuam lá quando o container é recriado. São dois bancos: o `box360`, para desenvolver, que já nasce com o container, e o `box360_teste`, só dos testes automáticos, criado pelo `db:teste`.
 
 ```bash
 docker compose ps     # mostra se o banco está no ar (healthy)
@@ -136,19 +139,23 @@ Os do banco são da API, por isso levam o `-w @box360/api`:
 | Comando                             | O que faz                                                                           |
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | `npm run db:migrate -w @box360/api` | Aplica as mudanças de estrutura no banco e cria uma nova se o `schema.prisma` mudou |
-| `npm run db:deploy -w @box360/api`  | Só aplica as mudanças que faltam (produção e CI)                                    |
+| `npm run db:deploy -w @box360/api`  | Só aplica as mudanças que faltam (produção)                                         |
 | `npm run db:seed -w @box360/api`    | Preenche as permissões do sistema                                                   |
+| `npm run db:teste -w @box360/api`   | Aplica as mudanças que faltam e o seed no banco dos testes (`box360_teste`)         |
 | `npm run db:studio -w @box360/api`  | Abre os dados do banco no navegador                                                 |
 | `npm run db:reset -w @box360/api`   | Apaga todos os dados e recria o banco local                                         |
 
-## Hooks do git
+## Qualidade
 
-O `npm install` instala sozinho os hooks do git (com o husky), que conferem o código antes de ele sair da sua máquina:
+O código é conferido em três momentos: antes do commit, antes do push e no GitHub.
 
 | Quando               | O que roda                                                                                                                                                                                                        |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Antes de cada commit | Só nos arquivos do commit (lint-staged): ESLint e Prettier, que corrigem sozinhos o que dá, e os testes que dependem desses arquivos (`vitest related`). Se sobrar erro ou algum teste falhar, o commit é barrado |
 | Antes de cada push   | Todos os testes (`npm test`), com o PostgreSQL ligado. Se algum falhar, o push é barrado                                                                                                                          |
+| No GitHub (CI)       | O projeto inteiro, do zero, numa máquina limpa: lint, formato, tipos, testes (com um PostgreSQL que existe só durante a execução) e build da API. Roda em todo pull request e a cada mudança na `main`            |
+
+Os dois primeiros são hooks do git, que o `npm install` instala sozinho (com o husky). O CI usa o GitHub Actions, e a receita dele está em [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Ele existe porque um hook pode ser pulado (`--no-verify`) ou passar só por causa de algo instalado naquele PC.
 
 ## Licença
 

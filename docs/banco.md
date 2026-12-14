@@ -16,15 +16,16 @@ O banco é PostgreSQL, e a API fala com ele pelo [Prisma](https://www.prisma.io)
 
 ## Comandos
 
-Rodar na raiz do projeto, com o PostgreSQL ligado (`docker compose up -d`). Eles usam o banco da `DATABASE_URL`.
+Rodar na raiz do projeto, com o PostgreSQL ligado (`docker compose up -d`). Eles usam o banco da `DATABASE_URL`, menos o `db:teste`, que usa sempre o banco dos testes.
 
-| Comando                             | O que faz                                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `npm run db:migrate -w @box360/api` | Aplica as migrations que faltam e cria uma nova se o `schema.prisma` mudou. Só em desenvolvimento |
-| `npm run db:deploy -w @box360/api`  | Só aplica as migrations que faltam. É o de produção e do CI                                       |
-| `npm run db:seed -w @box360/api`    | Preenche as permissões do sistema                                                                 |
-| `npm run db:studio -w @box360/api`  | Abre o Prisma Studio, para ver e editar os dados no navegador                                     |
-| `npm run db:reset -w @box360/api`   | **Apaga todos os dados** e cria as tabelas de novo. Só no banco local; depois, rode o seed        |
+| Comando                             | O que faz                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run db:migrate -w @box360/api` | Aplica as migrations que faltam e cria uma nova se o `schema.prisma` mudou. Só em desenvolvimento                        |
+| `npm run db:deploy -w @box360/api`  | Só aplica as migrations que faltam. É o de produção                                                                      |
+| `npm run db:seed -w @box360/api`    | Preenche as permissões do sistema                                                                                        |
+| `npm run db:teste -w @box360/api`   | Faz o `db:deploy` e o `db:seed` no `box360_teste`, o banco dos testes, e o cria se não existir. O CI usa o mesmo comando |
+| `npm run db:studio -w @box360/api`  | Abre o Prisma Studio, para ver e editar os dados no navegador                                                            |
+| `npm run db:reset -w @box360/api`   | **Apaga todos os dados** e cria as tabelas de novo. Só no banco local; depois, rode o seed                               |
 
 ## Mudar a estrutura do banco
 
@@ -41,9 +42,16 @@ Rodar na raiz do projeto, com o PostgreSQL ligado (`docker compose up -d`). Eles
    npm exec -w @box360/api prisma generate
    ```
 
-4. Leia o `migration.sql` criado e envie no mesmo commit do `schema.prisma`.
+4. Leia o `migration.sql` criado, para conferir se ele faz só o que você queria.
+5. Aplique a migration também no banco dos testes. Sem isto, o `npm test` falha com `The table ... does not exist`:
 
-**Quando o `git pull` trouxer uma migration nova,** rode o `db:migrate`, para aplicá-la no seu banco, e o `prisma generate` do passo 3, para atualizar o client.
+   ```bash
+   npm run db:teste -w @box360/api
+   ```
+
+6. Envie o `migration.sql` no mesmo commit do `schema.prisma`.
+
+**Quando o `git pull` trouxer uma migration nova,** rode o `db:migrate`, para aplicá-la no seu banco, o `prisma generate` do passo 3, para atualizar o client, e o `db:teste`, para o banco dos testes.
 
 **Nunca edite uma migration que já foi aplicada.** Quem já rodou a versão antiga não roda a editada, e os bancos ficam diferentes. Para corrigir, crie outra migration.
 
@@ -60,8 +68,19 @@ npm run db:migrate -w @box360/api                                           # ap
 O seed coloca no banco a lista de permissões, que fica em [`packages/shared/src/constantes/permissoes.ts`](../packages/shared/src/constantes/permissoes.ts). A API e os apps usam a mesma lista, então uma permissão nova entra num lugar só.
 
 - **Pode rodar quantas vezes quiser:** ele cria a permissão que falta e atualiza a que já existe, sem duplicar.
-- **Rode de novo sempre que a lista mudar.**
+- **Rode de novo sempre que a lista mudar,** junto com o `db:teste`.
 - **Ele não apaga:** uma permissão retirada da lista continua no banco. Para tirar ou trocar um `codigo`, faça também uma migration.
+
+## Recomeçar o banco dos testes
+
+O `db:teste` cria e atualiza, mas não apaga. Se você rodar ele numa branch com uma permissão ou migration nova e depois voltar para outra branch, o que é da primeira continua no banco, e os testes podem falhar (ex.: `expected 31 to be 30`).
+
+Nesse caso, apague o banco dos testes e crie de novo. O de desenvolvimento não é afetado:
+
+```bash
+docker compose exec postgres dropdb -U box360 box360_teste
+npm run db:teste -w @box360/api
+```
 
 ## Convenções
 
