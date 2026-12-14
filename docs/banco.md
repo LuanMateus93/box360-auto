@@ -1,0 +1,73 @@
+# Banco de dados
+
+Como o banco do Box360 Auto é criado, alterado e preenchido.
+
+_Em construção: este documento cresce conforme o banco ganha tabelas._
+
+O banco é PostgreSQL, e a API fala com ele pelo [Prisma](https://www.prisma.io). Tudo fica em `apps/api`:
+
+| Arquivo                                                          | Para que serve                                                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`prisma/schema.prisma`](../apps/api/prisma/schema.prisma)       | Descreve as tabelas. É aqui que se muda a estrutura do banco                      |
+| [`prisma/migrations/`](../apps/api/prisma/migrations)            | As mudanças de estrutura em SQL, em ordem. Cada uma roda uma vez só em cada banco |
+| [`prisma/seed.ts`](../apps/api/prisma/seed.ts)                   | Preenche os dados de que o sistema precisa para funcionar                         |
+| [`prisma.config.ts`](../apps/api/prisma.config.ts)               | Diz aos comandos do Prisma onde estão o schema, o seed e o endereço do banco      |
+| [`src/shared/db/prisma.ts`](../apps/api/src/shared/db/prisma.ts) | O Prisma Client que a API inteira usa                                             |
+
+## Comandos
+
+Rodar na raiz do projeto, com o PostgreSQL ligado (`docker compose up -d`). Eles usam o banco da `DATABASE_URL`.
+
+| Comando                             | O que faz                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm run db:migrate -w @box360/api` | Aplica as migrations que faltam e cria uma nova se o `schema.prisma` mudou. Só em desenvolvimento |
+| `npm run db:deploy -w @box360/api`  | Só aplica as migrations que faltam. É o de produção e do CI                                       |
+| `npm run db:seed -w @box360/api`    | Preenche as permissões do sistema                                                                 |
+| `npm run db:studio -w @box360/api`  | Abre o Prisma Studio, para ver e editar os dados no navegador                                     |
+| `npm run db:reset -w @box360/api`   | **Apaga todos os dados** e cria as tabelas de novo. Só no banco local; depois, rode o seed        |
+
+## Mudar a estrutura do banco
+
+1. Altere o `schema.prisma`.
+2. Crie e aplique a migration, com um nome que diga o que ela faz:
+
+   ```bash
+   npm run db:migrate -w @box360/api -- --name adicionar_telefone_do_cliente
+   ```
+
+3. Gere o Prisma Client de novo, para o código enxergar a mudança. O `db:migrate` não faz isso sozinho:
+
+   ```bash
+   npm exec -w @box360/api prisma generate
+   ```
+
+4. Leia o `migration.sql` criado e envie no mesmo commit do `schema.prisma`.
+
+**Nunca edite uma migration que já foi aplicada.** Quem já rodou a versão antiga não roda a editada, e os bancos ficam diferentes. Para corrigir, crie outra migration.
+
+**Para renomear, apagar ou mudar o tipo de uma coluna, leia o SQL antes de aplicar.** O Prisma não sabe que foi uma renomeação: ele apaga a coluna, com os dados, e cria outra vazia.
+
+```bash
+npm run db:migrate -w @box360/api -- --name renomear_coluna --create-only   # só cria o arquivo
+# corrija o SQL, ex.: ALTER TABLE "cliente" RENAME COLUMN "nome" TO "nome_completo";
+npm run db:migrate -w @box360/api                                           # aplica
+```
+
+## Seed
+
+O seed coloca no banco a lista de permissões, que fica em [`packages/shared/src/constantes/permissoes.ts`](../packages/shared/src/constantes/permissoes.ts). A API e os apps usam a mesma lista, então uma permissão nova entra num lugar só.
+
+- **Pode rodar quantas vezes quiser:** ele cria a permissão que falta e atualiza a que já existe, sem duplicar.
+- **Rode de novo sempre que a lista mudar.**
+- **Ele não apaga:** uma permissão retirada da lista continua no banco. Para tirar ou trocar um `codigo`, faça também uma migration.
+
+## Convenções
+
+- **Nomes:** `camelCase` no código e `snake_case` no banco, ligados pelo `@map` (coluna) e pelo `@@map` (tabela).
+- **`criadoEm` e `atualizadoEm`** em todas as tabelas.
+- **Data com hora é sempre com fuso:** `@db.Timestamptz(3)`. O `DateTime` sozinho cria uma coluna sem fuso.
+
+```prisma
+criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+```

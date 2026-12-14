@@ -58,6 +58,8 @@ _Em construção: esta seção cresce conforme o projeto avança._
 npm install                              # instala as dependências de todos os projetos e os hooks do git
 cp apps/api/.env.example apps/api/.env   # cria a configuração da API (só na primeira vez)
 docker compose up -d                     # sobe o PostgreSQL em segundo plano
+npm run db:migrate -w @box360/api        # cria as tabelas no banco
+npm run db:seed -w @box360/api           # preenche as permissões do sistema
 npm run dev                              # sobe a API em modo de desenvolvimento
 ```
 
@@ -83,6 +85,8 @@ docker compose down   # para e remove o container, mantendo os dados
 ```
 
 Cuidado: `docker compose down -v` apaga também o volume, ou seja, todos os dados do banco.
+
+Para mudar uma tabela, ver os dados ou recomeçar o banco do zero, veja [`docs/banco.md`](docs/banco.md).
 
 A API sobe em `http://localhost:3333`. Para conferir se ela está no ar, chame a rota `/health`:
 
@@ -113,6 +117,16 @@ Rodar na raiz do projeto:
 | `npm run lint`         | Procura erros e más práticas no código com o ESLint                                    |
 | `npm run format`       | Formata todos os arquivos com o Prettier                                               |
 | `npm run format:check` | Só confere se os arquivos estão formatados, sem alterar nada                           |
+
+Os do banco são da API, por isso levam o `-w @box360/api`:
+
+| Comando                             | O que faz                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run db:migrate -w @box360/api` | Aplica as mudanças de estrutura no banco e cria uma nova se o `schema.prisma` mudou |
+| `npm run db:deploy -w @box360/api`  | Só aplica as mudanças que faltam (produção e CI)                                    |
+| `npm run db:seed -w @box360/api`    | Preenche as permissões do sistema                                                   |
+| `npm run db:studio -w @box360/api`  | Abre os dados do banco no navegador                                                 |
+| `npm run db:reset -w @box360/api`   | Apaga todos os dados e recria o banco local                                         |
 
 ## Hooks do git
 
