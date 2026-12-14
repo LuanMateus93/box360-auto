@@ -96,6 +96,8 @@ curl http://localhost:3333/health   # responde {"status":"ok"}
 
 No PowerShell do Windows, use `curl.exe` em vez de `curl`: lá, `curl` é um apelido para outro comando.
 
+Para ver as rotas da API e chamar cada uma pelo navegador, abra `http://localhost:3333/docs` (Swagger). Essa página só existe em desenvolvimento: em produção, `/docs` responde `404`.
+
 Para gerar e rodar a versão de produção da API (a que vai para o servidor):
 
 ```bash
@@ -104,6 +106,17 @@ npm run start -w @box360/api   # roda o arquivo gerado
 ```
 
 O `-w @box360/api` roda o comando dentro do workspace da API.
+
+## Como criar uma rota
+
+Cada módulo da API tem a sua pasta em `apps/api/src/modules/` (o exemplo mais simples é o [`health`](apps/api/src/modules/health)).
+
+1. **Controller** (`<modulo>.controller.ts`): a função que recebe a requisição e responde.
+2. **Rota** (`<modulo>.routes.ts`): liga o endereço ao controller e, no mesmo arquivo, registra a rota na documentação com `registro.registerPath`.
+3. **App** ([`app.ts`](apps/api/src/app.ts)): um módulo novo entra com `app.use`, antes do `rotaNaoEncontrada`.
+4. **Teste** (`<modulo>.test.ts`): chama a rota e confere o status e a resposta.
+
+Toda rota nova entra na documentação junto com a criação dela. O que registrar está em [`docs/api.md`](docs/api.md#documentação-das-rotas-swagger).
 
 ## Scripts
 

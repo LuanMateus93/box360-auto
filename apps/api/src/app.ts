@@ -2,8 +2,10 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
 import { healthRoutes } from './modules/health/health.routes';
+import { gerarDocumento } from './shared/docs';
 import { registrarRequisicoes } from './shared/middlewares/registrar-requisicoes';
 import { rotaNaoEncontrada } from './shared/middlewares/rota-nao-encontrada';
 import { tratarErros } from './shared/middlewares/tratar-erros';
@@ -26,6 +28,11 @@ export function criarApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRoutes);
+
+  // O mapa de todas as rotas não fica aberto na internet: fora do desenvolvimento, /docs cai no 404.
+  if (env.NODE_ENV === 'development') {
+    app.use('/docs', swaggerUi.serve, swaggerUi.setup(gerarDocumento()));
+  }
 
   app.use(rotaNaoEncontrada);
   // Sempre por último: o erro só chega aos middlewares de erro registrados depois de quem o lançou.

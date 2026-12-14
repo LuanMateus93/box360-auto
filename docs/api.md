@@ -21,6 +21,35 @@ Toda requisição passa por estes middlewares, nesta ordem. Eles são ligados em
 
 As proteções vêm antes das rotas para valer em todas elas, inclusive nas que forem criadas depois. O log vem logo depois do `helmet` para registrar também as chamadas que o `cors` e o `express.json` respondem sozinhos (preflight, `413` e `400`). O `tratarErros` fica por último porque o Express só entrega um erro aos middlewares de erro registrados depois de quem o lançou.
 
+## Documentação das rotas (Swagger)
+
+Com a API em desenvolvimento, `http://localhost:3333/docs` mostra as rotas registradas na documentação. Uma rota sem registro funciona, mas não aparece lá, e nada avisa. O botão **Try it out** chama a rota ali mesmo, de verdade, no banco do seu PC.
+
+**Só existe com `NODE_ENV=development`.** Em produção e nos testes, `/docs` responde `404`, para não deixar o mapa das rotas aberto na internet.
+
+Cada rota se registra no próprio arquivo de rotas, usando os schemas do Zod:
+
+```ts
+registro.registerPath({
+  method: 'get',
+  path: '/health',
+  tags: ['Saúde'], // o grupo em que a rota aparece na página
+  summary: 'Confere se a API está no ar',
+  responses: {
+    200: {
+      description: 'A API está no ar',
+      content: { 'application/json': { schema: z.object({ status: z.literal('ok') }) } },
+    },
+  },
+});
+```
+
+- **O que a rota recebe** vai em `request` (`params`, `query` e `body`). Use o **mesmo schema** que valida os dados: assim a documentação muda junto com a validação.
+- **O que a rota devolve** vai em `responses`. A API não confere a resposta com esse schema: ao mudar a resposta de uma rota, mude aqui também.
+- **Parâmetro no caminho:** no Express é `/clientes/:id`; no registro é `/clientes/{id}`.
+
+O registro e a geração do documento ficam em [`apps/api/src/shared/docs.ts`](../apps/api/src/shared/docs.ts).
+
 ## Erros
 
 Toda resposta de erro tem o mesmo formato:
