@@ -9,6 +9,22 @@ on:
 jobs:
   verificar:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        # Mesma versão do docker-compose.yml
+        image: postgres:18
+        env:
+          POSTGRES_USER: box360
+          POSTGRES_PASSWORD: box360
+          POSTGRES_DB: box360_teste
+        ports:
+          # A porta que os testes usam, definida no apps/api/vitest.config.ts
+          - '5434:5432'
+        # Sem o healthcheck, os steps começariam antes de o banco aceitar conexões
+        options: >-
+          --health-cmd "pg_isready -U box360 -d box360_teste"
+          --health-interval 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,5 +35,6 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm run db:teste -w @box360/api
       - run: npm test
       - run: npm run build -w @box360/api
