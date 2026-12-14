@@ -20,6 +20,7 @@ box360-auto/
 │   └── api/             # a API do sistema
 ├── packages/            # código compartilhado entre as aplicações
 │   └── shared/          # regras, tipos e constantes usados pela API e pelos apps
+├── docker/              # script que cria o banco dos testes
 ├── .husky/              # hooks do git (antes do commit e antes do push)
 ├── docker-compose.yml   # PostgreSQL para rodar no PC
 ├── eslint.config.js     # regras do ESLint
@@ -57,10 +58,14 @@ _Em construção: esta seção cresce conforme o projeto avança._
 npm install                              # instala as dependências de todos os projetos e os hooks do git
 cp apps/api/.env.example apps/api/.env   # cria a configuração da API (só na primeira vez)
 docker compose up -d                     # sobe o PostgreSQL em segundo plano
+npm run db:migrate -w @box360/api        # cria as tabelas no banco
+npm run db:seed -w @box360/api           # preenche as permissões do sistema
 npm run dev                              # sobe a API em modo de desenvolvimento
 ```
 
 No modo de desenvolvimento, a API reinicia sozinha a cada arquivo salvo.
+
+O `npm install` também gera o Prisma Client, o código que a API usa para falar com o banco. Ele fica em `apps/api/src/generated/` e não vai para o git. Depois de mudar o `schema.prisma`, gere de novo com `npm exec -w @box360/api prisma generate`.
 
 O `apps/api/.env` guarda a configuração da API no seu PC (porta, endereço do banco, sites que podem chamar a API) e não vai para o git. Cada variável está explicada no [`apps/api/.env.example`](apps/api/.env.example). Ao ligar, a API confere todas: se faltar alguma ou alguma estiver errada, ela não sobe e diz qual é.
 
@@ -72,7 +77,7 @@ Variáveis de ambiente inválidas:
 
 Uma variável que já existe no sistema vale mais do que a do `.env`. É assim que o servidor de produção passa os valores dele, sem arquivo `.env`.
 
-O `docker compose up -d` sobe o PostgreSQL 18 na porta `5434`, que só aceita conexões do próprio PC. Os dados ficam num volume do Docker e continuam lá quando o container é recriado.
+O `docker compose up -d` sobe o PostgreSQL 18 na porta `5434`, que só aceita conexões do próprio PC. Os dados ficam num volume do Docker e continuam lá quando o container é recriado. São dois bancos: o `box360`, para desenvolver, e o `box360_teste`, só dos testes automáticos.
 
 ```bash
 docker compose ps     # mostra se o banco está no ar (healthy)
@@ -80,6 +85,8 @@ docker compose down   # para e remove o container, mantendo os dados
 ```
 
 Cuidado: `docker compose down -v` apaga também o volume, ou seja, todos os dados do banco.
+
+Para mudar uma tabela, ver os dados ou recomeçar o banco do zero, veja [`docs/banco.md`](docs/banco.md).
 
 A API sobe em `http://localhost:3333`. Para conferir se ela está no ar, chame a rota `/health`:
 
@@ -102,14 +109,24 @@ O `-w @box360/api` roda o comando dentro do workspace da API.
 
 Rodar na raiz do projeto:
 
-| Comando                | O que faz                                                       |
-| ---------------------- | --------------------------------------------------------------- |
-| `npm run dev`          | Sobe a API em modo de desenvolvimento                           |
-| `npm test`             | Roda os testes automáticos (Vitest) de todos os projetos        |
-| `npm run typecheck`    | Confere os tipos do TypeScript em todos os projetos do monorepo |
-| `npm run lint`         | Procura erros e más práticas no código com o ESLint             |
-| `npm run format`       | Formata todos os arquivos com o Prettier                        |
-| `npm run format:check` | Só confere se os arquivos estão formatados, sem alterar nada    |
+| Comando                | O que faz                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `npm run dev`          | Sobe a API em modo de desenvolvimento                                                  |
+| `npm test`             | Roda os testes automáticos (Vitest) de todos os projetos. Precisa do PostgreSQL ligado |
+| `npm run typecheck`    | Confere os tipos do TypeScript em todos os projetos do monorepo                        |
+| `npm run lint`         | Procura erros e más práticas no código com o ESLint                                    |
+| `npm run format`       | Formata todos os arquivos com o Prettier                                               |
+| `npm run format:check` | Só confere se os arquivos estão formatados, sem alterar nada                           |
+
+Os do banco são da API, por isso levam o `-w @box360/api`:
+
+| Comando                             | O que faz                                                                           |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm run db:migrate -w @box360/api` | Aplica as mudanças de estrutura no banco e cria uma nova se o `schema.prisma` mudou |
+| `npm run db:deploy -w @box360/api`  | Só aplica as mudanças que faltam (produção e CI)                                    |
+| `npm run db:seed -w @box360/api`    | Preenche as permissões do sistema                                                   |
+| `npm run db:studio -w @box360/api`  | Abre os dados do banco no navegador                                                 |
+| `npm run db:reset -w @box360/api`   | Apaga todos os dados e recria o banco local                                         |
 
 ## Hooks do git
 
@@ -118,7 +135,7 @@ O `npm install` instala sozinho os hooks do git (com o husky), que conferem o c�
 | Quando               | O que roda                                                                                                                                                                                                        |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Antes de cada commit | Só nos arquivos do commit (lint-staged): ESLint e Prettier, que corrigem sozinhos o que dá, e os testes que dependem desses arquivos (`vitest related`). Se sobrar erro ou algum teste falhar, o commit é barrado |
-| Antes de cada push   | Todos os testes (`npm test`). Se algum falhar, o push é barrado                                                                                                                                                   |
+| Antes de cada push   | Todos os testes (`npm test`), com o PostgreSQL ligado. Se algum falhar, o push é barrado                                                                                                                          |
 
 ## Licença
 

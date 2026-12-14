@@ -4,5 +4,5 @@
     // Desde o TypeScript 6, os tipos do Node (process, Buffer) não entram sozinhos.
     "types": ["node"]
   },
-  "include": ["src", "tsup.config.ts", "vitest.config.ts"]
+  "include": ["src", "prisma/seed.ts", "prisma.config.ts", "tsup.config.ts", "vitest.config.ts"]
 }

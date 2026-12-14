@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+# Client do Prisma: gerado de novo pelo npm install
+generated/
 *.log
 
 # Têm segredo: só o .env.example vai para o git
