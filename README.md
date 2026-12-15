@@ -110,6 +110,8 @@ npm run start -w @box360/api   # roda o arquivo gerado
 
 O `-w @box360/api` roda o comando dentro do workspace da API.
 
+Como a API vai para o ar, e quais variáveis ela usa em produção, está em [`docs/deploy.md`](docs/deploy.md).
+
 ## Como criar uma rota
 
 Cada módulo da API tem a sua pasta em `apps/api/src/modules/` (o exemplo mais simples é o [`health`](apps/api/src/modules/health)).
