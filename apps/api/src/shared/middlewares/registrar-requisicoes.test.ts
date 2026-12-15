@@ -9,10 +9,10 @@ import { tratarErros } from './tratar-erros';
 
 // O logger da API fica em silêncio nos testes: este grava as linhas numa lista, com os mesmos
 // campos escondidos, para o teste ler o que iria para o log.
-async function linhaDoLog(caminho: string) {
+async function linhasDoLog(caminho: string, cabecalhos: Record<string, string> = {}) {
   const linhas: string[] = [];
   const loggerDeTeste = pino(
-    { redact: camposEscondidos },
+    { level: 'info', redact: camposEscondidos },
     { write: (linha) => linhas.push(linha) },
   );
 
@@ -26,13 +26,22 @@ async function linhaDoLog(caminho: string) {
   app.get('/clientes', (_req, res) => {
     res.json([]);
   });
+  app.get('/health', (req, res) => {
+    res.sendStatus(req.query.falha ? 503 : 200);
+  });
   app.get('/quebra', () => {
     throw new Error('falhou');
   });
   app.use(rotaNaoEncontrada);
   app.use(tratarErros);
 
-  await request(app).get(caminho);
+  await request(app).get(caminho).set(cabecalhos);
+
+  return linhas;
+}
+
+async function linhaDoLog(caminho: string, cabecalhos?: Record<string, string>) {
+  const linhas = await linhasDoLog(caminho, cabecalhos);
 
   expect(linhas).toHaveLength(1);
   return linhas[0] ?? '';
@@ -72,5 +81,29 @@ describe('log das requisições', () => {
       err: { message: 'falhou' },
     });
     expect(linha).not.toContain('12345678900');
+  });
+
+  it('dos cabeçalhos, grava só o User-Agent', async () => {
+    const linha = await linhaDoLog('/clientes', {
+      'User-Agent': 'navegador-de-teste',
+      Referer: 'https://site.com/redefinir-senha/abc123',
+      'X-Forwarded-For': '203.0.113.7',
+      Cookie: 'sessao=segredo',
+    });
+
+    expect(JSON.parse(linha)).toMatchObject({ req: { userAgent: 'navegador-de-teste' } });
+    expect(linha).not.toContain('abc123');
+    expect(linha).not.toContain('203.0.113.7');
+    expect(linha).not.toContain('sessao');
+  });
+
+  it('não grava o /health que deu certo, para não esconder as outras linhas', async () => {
+    expect(await linhasDoLog('/health')).toHaveLength(0);
+  });
+
+  it('grava o /health que falhou', async () => {
+    const linha = await linhaDoLog('/health?falha=sim');
+
+    expect(JSON.parse(linha)).toMatchObject({ rota: 'GET /health', res: { statusCode: 503 } });
   });
 });
