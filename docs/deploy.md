@@ -13,7 +13,7 @@ Os dois ficam na mesma região porque uma requisição pode fazer várias consul
 
 Para conferir se a API está no ar: https://box360-auto.onrender.com/health
 
-No plano gratuito, a API dorme depois de 15 minutos sem receber chamadas, e a próxima leva cerca de um minuto para acordá-la.
+No plano gratuito, a API dorme depois de 15 minutos sem receber chamadas. A próxima chamada a acorda, e pode levar até cerca de um minuto.
 
 ## Como uma mudança chega ao ar
 
@@ -69,4 +69,5 @@ O [cron-job.org](https://cron-job.org) chama o `/health` a cada 5 minutos, de se
 ## Quando algo dá errado
 
 - **O deploy falhou:** o motivo está no log do deploy, no painel do Render.
-- **A API respondeu com erro:** veja a aba **Logs** do Render.
+- **A API respondeu com erro:** veja a aba **Logs** do Render. O `/health` que dá certo não aparece lá: as chamadas do monitor ficam no histórico do cron-job.org.
+- **O `/health` responde, mas as outras rotas dão erro:** pode ser o banco. O `/health` não o consulta, e por isso continua em `200` com o Neon fora do ar.
