@@ -4,9 +4,6 @@ import { env } from '../config/env';
 // Log com senha, token ou documento é vazamento de dado pessoal (LGPD).
 // O curinga "*" cobre só um nível: "*.senha" esconde { usuario: { senha } }, mas não { senha }.
 export const camposEscondidos = [
-  'req.headers.cookie',
-  'req.headers.authorization',
-  'res.headers["set-cookie"]',
   'senha',
   'token',
   'cpf',

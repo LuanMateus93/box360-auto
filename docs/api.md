@@ -93,9 +93,11 @@ Configurados em [`apps/api/src/shared/logger.ts`](../apps/api/src/shared/logger.
 - **Nível mínimo:** variável `LOG_LEVEL` (`debug`, `info`, `warn`, `error` ou `silent`).
 - **Nos testes:** log desligado (`LOG_LEVEL=silent`, no [`vitest.config.ts`](../apps/api/vitest.config.ts)), para a saída mostrar só o resultado dos testes.
 - **Nível pelo status:** `info` nas respostas de sucesso, `warn` nos erros `4xx` e `error` nos `5xx`.
+- **O `/health` que dá certo sai em `debug`,** e por isso não aparece em produção (`LOG_LEVEL=info`): o servidor o chama a cada 5 segundos, e essas linhas esconderiam as outras. Se ele falhar, aparece como qualquer erro.
 - **Num `500`:** a linha da requisição leva o erro completo, com a pilha, no campo `err`.
 - **Da resposta, só o status** entra no log, sem os cabeçalhos.
-- **Dados escondidos:** o cookie e o `Authorization` da requisição saem como `[Redacted]`, e também os campos `senha`, `token`, `cpf` e `cnpj`.
+- **Dos cabeçalhos da requisição, só o `User-Agent`** (o navegador ou programa que chamou). Os outros trazem o IP de quem chama, os cookies e o `Referer`, o endereço da tela, que pode ter um token.
+- **Dados escondidos:** os campos `senha`, `token`, `cpf` e `cnpj` saem como `[Redacted]`.
 - **Limite:** esses quatro campos só são escondidos na raiz do objeto do log ou um nível abaixo (`{ usuario: { senha } }`). Mais fundo do que isso, o valor aparece: nunca mande um objeto inteiro com dados pessoais para o log.
 - O `pino-http` não registra o corpo da requisição.
 - **O endereço chamado não entra no log.** No lugar dele entram:

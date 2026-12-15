@@ -33,6 +33,8 @@ box360-auto/
 
 Cada projeto dentro de `apps/` e `packages/` (ex.: `apps/api`, `packages/shared`) é um workspace do npm, com o seu próprio `package.json`.
 
+Como as partes se conectam e como a API é organizada por dentro está em [`docs/arquitetura.md`](docs/arquitetura.md).
+
 ### O pacote `@box360/shared`
 
 Guarda o que precisa valer igual na API, no site e no app do mecânico: validações, tipos, constantes e funções puras. Assim cada regra é escrita uma vez só.
@@ -109,6 +111,8 @@ npm run start -w @box360/api   # roda o arquivo gerado
 ```
 
 O `-w @box360/api` roda o comando dentro do workspace da API.
+
+Como a API vai para o ar, e quais variáveis ela usa em produção, está em [`docs/deploy.md`](docs/deploy.md).
 
 ## Como criar uma rota
 
