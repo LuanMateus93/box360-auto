@@ -12,7 +12,7 @@ describe('GET /health', () => {
     expect(resposta.body).toEqual({ status: 'ok' });
   });
 
-  it('também responde o HEAD, que é o que o UptimeRobot usa', async () => {
+  it('também responde o HEAD, que é o que o monitor usa', async () => {
     const resposta = await request(app).head('/health');
 
     expect(resposta.status).toBe(200);

@@ -18,5 +18,5 @@ registro.registerPath({
   },
 });
 
-// O Express também responde o HEAD de toda rota GET (é o que o UptimeRobot usa).
+// O Express também responde o HEAD de toda rota GET (é o que o monitor usa).
 healthRoutes.get('/health', verificarSaude);

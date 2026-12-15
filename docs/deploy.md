@@ -58,6 +58,14 @@ Ficam no painel do Render, nunca no repositório.
 
 As duas últimas têm a senha do banco. Elas aparecem no botão **Connect** do Neon. Se uma vazar, troque a senha por lá e atualize as duas no Render.
 
+## Monitoramento
+
+O [cron-job.org](https://cron-job.org) chama o `/health` a cada 5 minutos, de segunda a sábado, das 7h às 19h (horário de São Paulo). Isso mantém a API acordada no horário da oficina e avisa por e-mail quando ela cai e quando volta.
+
+- **Configuração:** horário `*/5 7-18 * * 1-6`, método `HEAD` e aviso depois de 2 falhas seguidas. A primeira chamada do dia pode falhar, porque encontra a API dormindo.
+- **Por que não o dia todo:** o plano gratuito do Render dá 750 horas por mês, divididas entre os serviços da conta. Se acabarem, todos param até o mês seguinte.
+- **Depois de uma queda longa,** confira se o cronjob continua ligado: o site o desativa depois de mais de 25 falhas seguidas.
+
 ## Quando algo dá errado
 
 - **O deploy falhou:** o motivo está no log do deploy, no painel do Render.
