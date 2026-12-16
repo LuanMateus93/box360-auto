@@ -84,7 +84,7 @@ flowchart TB
 ```
 
 - **O navegador só fala com a Vercel.** O site e o app repassam as chamadas `/api` para a API. Para o navegador, tudo fica no mesmo endereço, e o cookie de login funciona sem um domínio próprio.
-- **Só a API fala com o banco e com os arquivos.** As senhas e chaves ficam só nela.
+- **O site e o app nunca falam direto com o banco nem com os arquivos.** Só a API fala, e as senhas e chaves ficam nela. A exceção é o [backup](backup.md), que tem as dele nos secrets do GitHub.
 
 ## Do código até o ar
 

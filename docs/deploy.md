@@ -56,7 +56,7 @@ Ficam no painel do Render, nunca no repositório.
 | `DATABASE_URL` | Endereço do Neon **com** `-pooler`: a API divide poucas conexões entre muitas consultas      |
 | `DIRECT_URL`   | Endereço do Neon **sem** `-pooler`: as migrations precisam da mesma conexão até o fim        |
 
-As duas últimas têm a senha do banco. Elas aparecem no botão **Connect** do Neon. Se uma vazar, troque a senha por lá e atualize as duas no Render.
+As duas últimas têm a senha do banco. Elas aparecem no botão **Connect** do Neon. Se uma vazar, troque a senha por lá e atualize as duas no Render e a `BACKUP_DATABASE_URL` nos secrets do GitHub. Sem isso, o [backup](backup.md) para de funcionar.
 
 ## Monitoramento
 
