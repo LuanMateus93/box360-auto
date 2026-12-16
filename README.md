@@ -112,7 +112,7 @@ npm run start -w @box360/api   # roda o arquivo gerado
 
 O `-w @box360/api` roda o comando dentro do workspace da API.
 
-Como a API vai para o ar, e quais variáveis ela usa em produção, está em [`docs/deploy.md`](docs/deploy.md).
+Como a API vai para o ar, e quais variáveis ela usa em produção, está em [`docs/deploy.md`](docs/deploy.md). Como o banco é copiado todo dia, e como recuperá-lo, está em [`docs/backup.md`](docs/backup.md).
 
 ## Como criar uma rota
 

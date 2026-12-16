@@ -94,10 +94,11 @@ flowchart LR
     gh --> ci["CI no GitHub Actions<br>lint, formato, tipos, testes e build"]
     ci -->|"main com o CI verde"| render["Render<br>API"]
     render -->|"migrations e seed no build"| neon[("Neon<br>PostgreSQL")]
-    ping["cron-job.org<br>a cada 5 minutos"] -->|"mantém acordada e avisa se cair"| render
+    backup["Backup no GitHub Actions<br>todo dia, às 3h17"] -->|"copia o banco"| neon
+    backup -->|"envia o arquivo"| r2[("Cloudflare R2<br>backups de 30 dias")]
 ```
 
-O passo a passo, as variáveis de produção e o monitoramento estão em [`deploy.md`](deploy.md).
+O passo a passo, as variáveis de produção e o monitoramento estão em [`deploy.md`](deploy.md). O backup e como restaurá-lo estão em [`backup.md`](backup.md).
 
 ## Como a API é organizada
 

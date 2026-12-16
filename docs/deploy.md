@@ -60,14 +60,15 @@ As duas últimas têm a senha do banco. Elas aparecem no botão **Connect** do N
 
 ## Monitoramento
 
-O [cron-job.org](https://cron-job.org) chama o `/health` a cada 5 minutos, de segunda a sábado, das 7h às 19h (horário de São Paulo). Isso mantém a API acordada no horário da oficina e avisa por e-mail quando ela cai e quando volta.
+_Desligado até o piloto._ Sem ninguém usando o sistema, a API pode dormir: ela acorda quando alguém a abre no navegador. Com o monitor desligado, ninguém é avisado se ela cair.
 
-- **Configuração:** horário `*/5 7-18 * * 1-6`, método `HEAD` e aviso depois de 2 falhas seguidas. A primeira chamada do dia pode falhar, porque encontra a API dormindo.
-- **Por que não o dia todo:** o plano gratuito do Render dá 750 horas por mês, divididas entre os serviços da conta. Se acabarem, todos param até o mês seguinte.
-- **Depois de uma queda longa,** confira se o cronjob continua ligado: o site o desativa depois de mais de 25 falhas seguidas.
+O que resolver antes de ligar de novo:
+
+- **Quem acorda a API de manhã.** O [cron-job.org](https://cron-job.org) só a mantém acordada. Com ela dormindo, o Render responde `502` a ele (`x-render-routing: no-deploy`) e não a liga.
+- **As horas do plano gratuito.** São 750 por mês, divididas entre todos os serviços da conta. Um serviço ligado o dia todo já usa 744. Se acabarem, todos param até o mês seguinte.
 
 ## Quando algo dá errado
 
 - **O deploy falhou:** o motivo está no log do deploy, no painel do Render.
-- **A API respondeu com erro:** veja a aba **Logs** do Render. O `/health` que dá certo não aparece lá: as chamadas do monitor ficam no histórico do cron-job.org.
+- **A API respondeu com erro:** veja a aba **Logs** do Render. O `/health` que dá certo não aparece lá.
 - **O `/health` responde, mas as outras rotas dão erro:** pode ser o banco. O `/health` não o consulta, e por isso continua em `200` com o Neon fora do ar.
