@@ -4,7 +4,7 @@ Como o banco de produção é copiado e como recuperá-lo.
 
 ## Como funciona
 
-Todo dia, às 3h17 (horário de Brasília), o GitHub Actions copia o banco do Neon e envia o arquivo para o Cloudflare R2. O workflow é o [`backup.yml`](../.github/workflows/backup.yml).
+Todo dia, às 3h17 (horário de Brasília), o GitHub Actions copia o banco do Neon e envia o arquivo para o Cloudflare R2. O workflow é o [`backup.yml`](../.github/workflows/backup.yml). O GitHub não garante a hora: a execução pode atrasar algumas horas.
 
 - **Onde fica:** bucket privado `box360-backups`, com a data no nome (`box360-2026-12-16.dump`).
 - **Por quanto tempo:** 30 dias. Depois, o R2 apaga sozinho.
