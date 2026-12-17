@@ -6,7 +6,7 @@
 
 Sistema web para oficinas mecânicas pequenas e médias: ordens de serviço, orçamento com aprovação do cliente, agenda, estoque de peças com leitura de código de barras pelo celular e financeiro. Tem um site para o escritório e um app (PWA) para o mecânico usar no box.
 
-**Status:** em desenvolvimento — fase 0 (fundação do back-end).
+**Status:** em desenvolvimento — fase 1 (acesso e equipe). O que cada sprint entregou está no [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Stack
 
