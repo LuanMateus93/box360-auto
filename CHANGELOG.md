@@ -16,4 +16,4 @@ Fundação do back-end: a API está no ar, com banco de dados, testes e deploy a
 - **Documentação das rotas** com Swagger, só em desenvolvimento.
 - **Testes automáticos e CI:** todo pull request é conferido pelo GitHub antes de entrar na `main`.
 - **Deploy automático** da API no Render, com o banco no Neon.
-- **Backup do banco** no Cloudflare R2, com a restauração testada. O agendamento diário ainda está em verificação.
+- **Backup diário do banco** no Cloudflare R2, guardado por 30 dias e com a restauração testada.
