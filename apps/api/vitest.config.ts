@@ -12,6 +12,8 @@ export default defineConfig({
       LOG_LEVEL: 'silent',
       DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360_teste',
       SENHA_PEPPER: 'pepper-so-para-os-testes-sem-segredo',
+      DOCUMENTO_CHAVE: '0'.repeat(64),
+      DOCUMENTO_CHAVE_BUSCA: '1'.repeat(64),
     },
   },
 });

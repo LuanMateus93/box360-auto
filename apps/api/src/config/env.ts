@@ -13,6 +13,13 @@ const origem = z
     'precisa ser como http://localhost:3000, sem barra no fim',
   );
 
+// O AES-256 e o HMAC usam chaves de 32 bytes: um texto comum do mesmo tamanho teria bem menos
+// combinações possíveis do que bytes aleatórios.
+const chaveDe32Bytes = () =>
+  obrigatoria().pipe(
+    z.string().regex(/^[0-9a-f]{64}$/i, 'precisa ter 64 caracteres hexadecimais (0 a 9 e a a f)'),
+  );
+
 export const esquemaEnv = z.object({
   // Sem valor padrão: se faltasse em produção, a API ligaria em modo development sem nenhum aviso.
   NODE_ENV: obrigatoria().pipe(
@@ -35,6 +42,8 @@ export const esquemaEnv = z.object({
     z.url({ protocol: /^postgres(ql)?$/, error: 'precisa começar com postgresql://' }),
   ),
   SENHA_PEPPER: obrigatoria().pipe(z.string().min(32, 'precisa ter pelo menos 32 caracteres')),
+  DOCUMENTO_CHAVE: chaveDe32Bytes(),
+  DOCUMENTO_CHAVE_BUSCA: chaveDe32Bytes(),
 });
 
 const resultado = esquemaEnv.safeParse(process.env);

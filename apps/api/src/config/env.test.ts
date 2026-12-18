@@ -8,6 +8,8 @@ const completo = {
   CORS_ORIGINS: 'http://localhost:3000, http://localhost:3001',
   DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
   SENHA_PEPPER: 'pepper-de-teste-sem-nenhum-segredo',
+  DOCUMENTO_CHAVE: 'a'.repeat(64),
+  DOCUMENTO_CHAVE_BUSCA: 'b'.repeat(64),
 };
 
 function errosDe(dados: Record<string, string | undefined>) {
@@ -25,6 +27,8 @@ describe('esquemaEnv', () => {
       LOG_LEVEL: 'info',
       DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
       SENHA_PEPPER: 'pepper-de-teste-sem-nenhum-segredo',
+      DOCUMENTO_CHAVE: 'a'.repeat(64),
+      DOCUMENTO_CHAVE_BUSCA: 'b'.repeat(64),
     });
   });
 
@@ -39,6 +43,8 @@ describe('esquemaEnv', () => {
       'CORS_ORIGINS',
       'DATABASE_URL',
       'SENHA_PEPPER',
+      'DOCUMENTO_CHAVE',
+      'DOCUMENTO_CHAVE_BUSCA',
     ]);
   });
 
@@ -86,6 +92,16 @@ describe('esquemaEnv', () => {
     expect(esquemaEnv.safeParse({ ...completo, SENHA_PEPPER: 'x'.repeat(32) }).success).toBe(true);
     expect(errosDe({ ...completo, SENHA_PEPPER: 'x'.repeat(31) }).SENHA_PEPPER).toEqual([
       'precisa ter pelo menos 32 caracteres',
+    ]);
+  });
+
+  it.each([
+    ['curta', 'a'.repeat(63)],
+    ['longa', 'a'.repeat(65)],
+    ['fora do hexadecimal', 'g'.repeat(64)],
+  ])('recusa DOCUMENTO_CHAVE %s', (_caso, valor) => {
+    expect(errosDe({ ...completo, DOCUMENTO_CHAVE: valor }).DOCUMENTO_CHAVE).toEqual([
+      'precisa ter 64 caracteres hexadecimais (0 a 9 e a a f)',
     ]);
   });
 });
