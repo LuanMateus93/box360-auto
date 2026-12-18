@@ -68,17 +68,18 @@ Toda resposta de erro tem o mesmo formato:
 - **`mensagem`:** o texto para mostrar ao usuário.
 - **`campos`:** só no `422`. Diz o que está errado em cada campo.
 
-| Status | `codigo`              | Quando                                                                     |
-| ------ | --------------------- | -------------------------------------------------------------------------- |
-| `400`  | `JSON_INVALIDO`       | O corpo diz ser JSON, mas não é                                            |
-| `401`  | `NAO_AUTENTICADO`     | Falta fazer login                                                          |
-| `403`  | `SEM_PERMISSAO`       | O usuário não tem permissão para a ação                                    |
-| `404`  | `NAO_ENCONTRADO`      | O registro ou a rota não existe                                            |
-| `409`  | `REGRA_VIOLADA`       | Uma regra do negócio impede a ação                                         |
-| `413`  | `CORPO_GRANDE_DEMAIS` | O corpo em JSON passa de 100 KB                                            |
-| `422`  | `DADOS_INVALIDOS`     | Os dados enviados não passaram na validação                                |
-| `4xx`  | `REQUISICAO_INVALIDA` | Outro erro do Express ao ler a requisição (ex.: `415`)                     |
-| `500`  | `ERRO_INTERNO`        | Qualquer erro inesperado, inclusive o de outra biblioteca com status `4xx` |
+| Status | `codigo`               | Quando                                                                     |
+| ------ | ---------------------- | -------------------------------------------------------------------------- |
+| `400`  | `JSON_INVALIDO`        | O corpo diz ser JSON, mas não é                                            |
+| `401`  | `NAO_AUTENTICADO`      | Falta fazer login                                                          |
+| `403`  | `SEM_PERMISSAO`        | O usuário não tem permissão para a ação                                    |
+| `404`  | `NAO_ENCONTRADO`       | O registro ou a rota não existe                                            |
+| `409`  | `REGRA_VIOLADA`        | Uma regra do negócio impede a ação                                         |
+| `413`  | `CORPO_GRANDE_DEMAIS`  | O corpo em JSON passa de 100 KB                                            |
+| `422`  | `DADOS_INVALIDOS`      | Os dados enviados não passaram na validação                                |
+| `4xx`  | `REQUISICAO_INVALIDA`  | Outro erro do Express ao ler a requisição (ex.: `415`)                     |
+| `500`  | `ERRO_INTERNO`         | Qualquer erro inesperado, inclusive o de outra biblioteca com status `4xx` |
+| `503`  | `SERVICO_INDISPONIVEL` | Um serviço de fora, de que a ação depende, não respondeu                   |
 
 Os tipos de erro ficam em [`apps/api/src/shared/erros.ts`](../apps/api/src/shared/erros.ts). As regras de negócio só lançam esses erros (ex.: `throw new NaoEncontrado('OS não encontrada.')`). Quem monta a resposta é o [`tratar-erros.ts`](../apps/api/src/shared/middlewares/tratar-erros.ts).
 

@@ -40,3 +40,11 @@ export class DadosInvalidos extends ErroApp {
     super(422, 'DADOS_INVALIDOS', mensagem, campos);
   }
 }
+
+export class ServicoIndisponivel extends ErroApp {
+  constructor(mensagem: string, causa: Error) {
+    super(503, 'SERVICO_INDISPONIVEL', mensagem);
+    // Só para o log: a resposta leva apenas a mensagem.
+    this.cause = causa;
+  }
+}

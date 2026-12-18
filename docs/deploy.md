@@ -47,16 +47,35 @@ O `--include=dev` é necessário porque, com `NODE_ENV=production`, o `npm ci` p
 
 Ficam no painel do Render, nunca no repositório.
 
-| Variável       | O que é                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------- |
-| `NODE_ENV`     | `production`                                                                                 |
-| `PORT`         | `10000`, o padrão do Render. Cadastrada porque o seed roda no build e também confere a lista |
-| `LOG_LEVEL`    | `info`                                                                                       |
-| `CORS_ORIGINS` | Endereços do site e do app do mecânico, separados por vírgula e sem barra no fim             |
-| `DATABASE_URL` | Endereço do Neon **com** `-pooler`: a API divide poucas conexões entre muitas consultas      |
-| `DIRECT_URL`   | Endereço do Neon **sem** `-pooler`: as migrations precisam da mesma conexão até o fim        |
+| Variável                | O que é                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `NODE_ENV`              | `production`                                                                                 |
+| `PORT`                  | `10000`, o padrão do Render. Cadastrada porque o seed roda no build e também confere a lista |
+| `LOG_LEVEL`             | `info`                                                                                       |
+| `CORS_ORIGINS`          | Endereços do site e do app do mecânico, separados por vírgula e sem barra no fim             |
+| `DATABASE_URL`          | Endereço do Neon **com** `-pooler`: a API divide poucas conexões entre muitas consultas      |
+| `DIRECT_URL`            | Endereço do Neon **sem** `-pooler`: as migrations precisam da mesma conexão até o fim        |
+| `SENHA_PEPPER`          | Segredo misturado às senhas antes do hash, com pelo menos 32 caracteres aleatórios           |
+| `DOCUMENTO_CHAVE`       | Chave que criptografa o CPF e o CNPJ: 64 caracteres hexadecimais                             |
+| `DOCUMENTO_CHAVE_BUSCA` | Chave do índice de busca do CPF e do CNPJ: 64 caracteres hexadecimais, diferente da anterior |
 
-As duas últimas têm a senha do banco. Elas aparecem no botão **Connect** do Neon. Se uma vazar, troque a senha por lá e atualize as duas no Render e a `BACKUP_DATABASE_URL` nos secrets do GitHub. Sem isso, o [backup](backup.md) para de funcionar.
+`DATABASE_URL` e `DIRECT_URL` têm a senha do banco. Elas aparecem no botão **Connect** do Neon. Se uma vazar, troque a senha por lá e atualize as duas no Render e a `BACKUP_DATABASE_URL` nos secrets do GitHub. Sem isso, o [backup](backup.md) para de funcionar.
+
+### Os três segredos da API
+
+Gere cada um com:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Guarde uma cópia de cada um no gerenciador de senhas, **nunca junto com o backup do banco**: quem tivesse os dois abriria os CPFs e os CNPJs. Sem a variável, a API não liga.
+
+Eles não podem ser trocados como a senha do banco:
+
+- **`SENHA_PEPPER` perdida ou trocada:** nenhuma senha confere mais, e todo mundo precisa criar uma nova.
+- **`DOCUMENTO_CHAVE` perdida:** nenhum CPF ou CNPJ abre mais, nem os dos backups. Não há como recuperar.
+- **`DOCUMENTO_CHAVE_BUSCA` perdida ou trocada:** a busca por CPF para de achar quem já está cadastrado, até o índice de todos ser gerado de novo.
 
 ## Monitoramento
 
