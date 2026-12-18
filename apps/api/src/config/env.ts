@@ -34,6 +34,7 @@ export const esquemaEnv = z.object({
   DATABASE_URL: obrigatoria().pipe(
     z.url({ protocol: /^postgres(ql)?$/, error: 'precisa começar com postgresql://' }),
   ),
+  SENHA_PEPPER: obrigatoria().pipe(z.string().min(32, 'precisa ter pelo menos 32 caracteres')),
 });
 
 const resultado = esquemaEnv.safeParse(process.env);

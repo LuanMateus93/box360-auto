@@ -7,6 +7,7 @@ const completo = {
   PORT: '3333',
   CORS_ORIGINS: 'http://localhost:3000, http://localhost:3001',
   DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
+  SENHA_PEPPER: 'pepper-de-teste-sem-nenhum-segredo',
 };
 
 function errosDe(dados: Record<string, string | undefined>) {
@@ -23,6 +24,7 @@ describe('esquemaEnv', () => {
       CORS_ORIGINS: ['http://localhost:3000', 'http://localhost:3001'],
       LOG_LEVEL: 'info',
       DATABASE_URL: 'postgresql://box360:box360@localhost:5434/box360',
+      SENHA_PEPPER: 'pepper-de-teste-sem-nenhum-segredo',
     });
   });
 
@@ -31,7 +33,13 @@ describe('esquemaEnv', () => {
   });
 
   it('lista todas as que faltam de uma vez', () => {
-    expect(Object.keys(errosDe({}))).toEqual(['NODE_ENV', 'PORT', 'CORS_ORIGINS', 'DATABASE_URL']);
+    expect(Object.keys(errosDe({}))).toEqual([
+      'NODE_ENV',
+      'PORT',
+      'CORS_ORIGINS',
+      'DATABASE_URL',
+      'SENHA_PEPPER',
+    ]);
   });
 
   it('avisa quando a variável está vazia', () => {
@@ -65,6 +73,19 @@ describe('esquemaEnv', () => {
   it('recusa DATABASE_URL sem o postgresql://', () => {
     expect(errosDe({ ...completo, DATABASE_URL: 'localhost:5434/box360' }).DATABASE_URL).toEqual([
       'precisa começar com postgresql://',
+    ]);
+  });
+
+  it('avisa quando falta a SENHA_PEPPER', () => {
+    expect(errosDe({ ...completo, SENHA_PEPPER: undefined }).SENHA_PEPPER).toEqual([
+      'não foi definida',
+    ]);
+  });
+
+  it('aceita SENHA_PEPPER com 32 caracteres e recusa com 31', () => {
+    expect(esquemaEnv.safeParse({ ...completo, SENHA_PEPPER: 'x'.repeat(32) }).success).toBe(true);
+    expect(errosDe({ ...completo, SENHA_PEPPER: 'x'.repeat(31) }).SENHA_PEPPER).toEqual([
+      'precisa ter pelo menos 32 caracteres',
     ]);
   });
 });

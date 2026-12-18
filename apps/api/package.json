@@ -35,6 +35,8 @@
     "@box360/shared": "*",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@zxcvbn-ts/matcher-pwned": "^4.1.4",
+    "argon2": "^0.45.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
