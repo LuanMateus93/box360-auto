@@ -104,4 +104,14 @@ describe('esquemaEnv', () => {
       'precisa ter 64 caracteres hexadecimais (0 a 9 e a a f)',
     ]);
   });
+
+  it.each([
+    ['iguais', 'a'.repeat(64)],
+    ['iguais com maiúsculas', 'A'.repeat(64)],
+  ])('recusa as duas chaves do documento %s', (_caso, busca) => {
+    expect(
+      errosDe({ ...completo, DOCUMENTO_CHAVE: 'a'.repeat(64), DOCUMENTO_CHAVE_BUSCA: busca })
+        .DOCUMENTO_CHAVE_BUSCA,
+    ).toEqual(['precisa ser diferente da DOCUMENTO_CHAVE']);
+  });
 });
