@@ -16,3 +16,148 @@ model Permissao {
 
   @@map("permissao")
 }
+
+enum TipoDocumento {
+  CPF
+  CNPJ
+
+  @@map("tipo_documento")
+}
+
+model Oficina {
+  id               String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  nomeFantasia     String        @map("nome_fantasia")
+  razaoSocial      String?       @map("razao_social")
+  documentoCifrado String        @map("documento_cifrado")
+  // Índice cego: o cifrado muda a cada gravação, então a repetição só é pega por aqui.
+  documentoHash    String        @unique @map("documento_hash")
+  tipoDocumento    TipoDocumento @map("tipo_documento")
+  telefone         String
+  email            String?
+  cep              String
+  logradouro       String
+  numero           String
+  complemento      String?
+  bairro           String
+  cidade           String
+  uf               String
+  logoUrl          String?       @map("logo_url")
+  usaLocalizacao   Boolean       @default(false) @map("usa_localizacao")
+  fusoHorario      String        @default("America/Sao_Paulo") @map("fuso_horario")
+  ultimoNumeroOs   Int           @default(0) @map("ultimo_numero_os")
+  criadoEm         DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm     DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  usuarios   Usuario[]
+  assinatura Assinatura?
+
+  @@map("oficina")
+}
+
+enum TipoCredencial {
+  usuario
+  cliente
+
+  @@map("tipo_credencial")
+}
+
+model Credencial {
+  id             String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email          String         @unique
+  // Nulo enquanto o convidado não cria a senha.
+  senhaHash      String?        @map("senha_hash")
+  googleId       String?        @unique @map("google_id")
+  tipo           TipoCredencial
+  aceiteTermosEm DateTime?      @map("aceite_termos_em") @db.Timestamptz(3)
+  versaoTermos   String?        @map("versao_termos")
+  ultimoLoginEm  DateTime?      @map("ultimo_login_em") @db.Timestamptz(3)
+  criadoEm       DateTime       @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm   DateTime       @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  usuario Usuario?
+
+  @@map("credencial")
+}
+
+enum TipoUsuario {
+  dono_principal
+  socio
+  funcionario
+
+  @@map("tipo_usuario")
+}
+
+enum StatusUsuario {
+  convidado
+  ativo
+  inativo
+
+  @@map("status_usuario")
+}
+
+model Usuario {
+  id           String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  oficinaId    String        @map("oficina_id") @db.Uuid
+  credencialId String        @unique @map("credencial_id") @db.Uuid
+  nome         String
+  telefone     String?
+  tipo         TipoUsuario
+  status       StatusUsuario
+  dataEntrada  DateTime      @map("data_entrada") @db.Date
+  dataSaida    DateTime?     @map("data_saida") @db.Date
+  criadoEm     DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  oficina    Oficina    @relation(fields: [oficinaId], references: [id])
+  credencial Credencial @relation(fields: [credencialId], references: [id])
+
+  // O PostgreSQL não cria índice na chave estrangeira sozinho, e toda busca filtra pela oficina.
+  @@index([oficinaId])
+  @@map("usuario")
+}
+
+enum TipoAssinatura {
+  mensal
+  semestral
+  anual
+
+  @@map("tipo_assinatura")
+}
+
+enum StatusAssinatura {
+  em_teste
+  ativa
+  em_atraso
+  bloqueada
+  cancelada
+
+  @@map("status_assinatura")
+}
+
+model Assinatura {
+  id                             String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  oficinaId                      String           @unique @map("oficina_id") @db.Uuid
+  // Nulos durante o teste: o plano só é escolhido ao assinar.
+  tipo                           TipoAssinatura?
+  valor                          Decimal?         @db.Decimal(12, 2)
+  // Nulo = desconto para sempre.
+  renovacoesRestantesComDesconto Int?             @map("renovacoes_restantes_com_desconto")
+  status                         StatusAssinatura @default(em_teste)
+  dataFimTeste                   DateTime         @map("data_fim_teste") @db.Date
+  dataInicio                     DateTime?        @map("data_inicio") @db.Date
+  dataProximaCobranca            DateTime?        @map("data_proxima_cobranca") @db.Date
+  // O dia em que venceu: a carência conta a partir dele.
+  inicioCarencia                 DateTime?        @map("inicio_carencia") @db.Date
+  gatewayCustomerId              String?          @map("gateway_customer_id")
+  gatewaySubscriptionId          String?          @map("gateway_subscription_id")
+  // Só para mostrar na tela: os dados do cartão ficam no gateway.
+  cartaoTipo                     String?          @map("cartao_tipo")
+  cartaoBandeira                 String?          @map("cartao_bandeira")
+  cartaoFinal                    String?          @map("cartao_final")
+  criadoEm                       DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm                   DateTime         @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  oficina Oficina @relation(fields: [oficinaId], references: [id])
+
+  @@map("assinatura")
+}

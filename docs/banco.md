@@ -82,8 +82,37 @@ docker compose exec postgres dropdb -U box360 box360_teste
 npm run db:teste -w @box360/api
 ```
 
+## Tabelas
+
+```mermaid
+erDiagram
+    credencial ||--o| usuario : "entra como"
+    oficina ||--o{ usuario : tem
+    oficina ||--|| assinatura : possui
+```
+
+| Tabela       | O que guarda                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `credencial` | O login: e-mail, hash da senha e o aceite dos termos. Serve para quem trabalha na oficina e, depois, para o cliente |
+| `oficina`    | Os dados da oficina. O CPF ou CNPJ fica criptografado, com um índice cego para achar repetição                      |
+| `usuario`    | Quem a pessoa é numa oficina: dono principal, sócio ou funcionário. Liga uma credencial a uma oficina               |
+| `assinatura` | O plano da oficina. Nasce em teste, com a data do fim do teste                                                      |
+| `permissao`  | A lista de permissões do sistema, preenchida pelo seed                                                              |
+
+## Regras que o banco garante
+
+Estas regras também são conferidas no código, mas ficam no banco porque ele barra até um erro nosso:
+
+- **Um e-mail por credencial** e **um CPF ou CNPJ por oficina** (pelo `documento_hash`).
+- **Um dono principal por oficina.** É um índice único parcial, que vale só nas linhas com `tipo = 'dono_principal'`. O Prisma não escreve esse tipo de índice: ele está em SQL na migration `criar_tabelas_da_oficina`. O Prisma não tenta apagá-lo nas migrations seguintes.
+- **Uma assinatura por oficina.**
+- **Nada se apaga com ligações:** o banco recusa apagar uma oficina que ainda tem usuário ou assinatura.
+
+Quando o banco recusa uma repetição, o Prisma lança o erro com o código `P2002`.
+
 ## Convenções
 
+- **Ids:** UUID v7, gerado pelo próprio banco com `@default(dbgenerated("uuidv7()")) @db.Uuid`. A função `uuidv7()` existe a partir do PostgreSQL 18.
 - **Nomes:** `camelCase` no código e `snake_case` no banco, ligados pelo `@map` (coluna) e pelo `@@map` (tabela).
 - **`criadoEm` e `atualizadoEm`** em todas as tabelas.
 - **Data com hora é sempre com fuso:** `@db.Timestamptz(3)`. O `DateTime` sozinho cria uma coluna sem fuso.
