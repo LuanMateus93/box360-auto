@@ -14,8 +14,9 @@ import { tratarErros } from './shared/middlewares/tratar-erros';
 // Monta o app sem abrir porta (quem abre é o server.ts), para os testes usarem o app direto.
 export function criarApp() {
   const app = express();
-  // No Render há um servidor no meio: sem isto, o IP visto seria o dele, e todos dividiriam o mesmo limite.
-  app.set('trust proxy', 1);
+  // Em produção há três servidores no meio: o Cloudflare e dois do Render (medido no próprio Render).
+  // Com um número menor, várias pessoas dividiriam o mesmo limite; com um maior, daria para forjar o IP.
+  app.set('trust proxy', 3);
 
   // A ordem importa: as proteções rodam antes das rotas.
   app.use(helmet());
@@ -25,6 +26,8 @@ export function criarApp() {
     cors({
       origin: env.CORS_ORIGINS,
       credentials: true, // com cookies, o navegador exige a lista exata de origens (nunca "*")
+      // O navegador esconde do front, em outro domínio, os cabeçalhos que não estão nesta lista.
+      exposedHeaders: ['RateLimit', 'Retry-After'],
     }),
   );
   app.use(cookieParser());

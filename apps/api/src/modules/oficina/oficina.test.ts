@@ -132,10 +132,7 @@ describe('POST /api/oficinas', () => {
     const resposta = await cadastrar(cadastroNovo({ email: dono.email }));
 
     expect(resposta.status).toBe(409);
-    expect(corpoDoErro(resposta)).toMatchObject({
-      codigo: 'JA_CADASTRADO',
-      campos: { 'dono.email': [expect.any(String)] },
-    });
+    expect(corpoDoErro(resposta).codigo).toBe('JA_CADASTRADO');
   });
 
   it('recusa o documento repetido, mesmo escrito de outro jeito', async () => {
@@ -147,10 +144,42 @@ describe('POST /api/oficinas', () => {
     const resposta = await cadastrar(semPontos);
 
     expect(resposta.status).toBe(409);
-    expect(corpoDoErro(resposta)).toMatchObject({
-      codigo: 'JA_CADASTRADO',
-      campos: { 'oficina.documento': [expect.any(String)] },
+    expect(corpoDoErro(resposta).codigo).toBe('JA_CADASTRADO');
+  });
+
+  it('não revela se foi o e-mail ou o documento que repetiu', async () => {
+    const email = `${randomUUID()}@teste.com`;
+    const documento = gerarCpf();
+    await cadastrar(cadastroNovo({ email, documento }));
+
+    const emailRepetido = await cadastrar(cadastroNovo({ email }));
+    const documentoRepetido = await cadastrar(cadastroNovo({ documento }));
+
+    expect(emailRepetido.status).toBe(409);
+    expect(documentoRepetido.status).toBe(409);
+    expect(emailRepetido.text).toBe(documentoRepetido.text);
+    expect(corpoDoErro(emailRepetido).campos).toBeUndefined();
+  });
+
+  it('responde 422 em português quando não vem nada', async () => {
+    const resposta = await request(criarApp()).post('/api/oficinas');
+
+    expect(resposta.status).toBe(422);
+    expect(corpoDoErro(resposta)).toEqual({
+      codigo: 'DADOS_INVALIDOS',
+      mensagem: 'Informe os dados do cadastro',
+      campos: {},
     });
+  });
+
+  it('deixa o front, em outro domínio, ler quantas tentativas sobram', async () => {
+    const resposta = await request(criarApp())
+      .post('/api/oficinas')
+      .set('Origin', 'http://localhost:3000')
+      .send({});
+
+    expect(resposta.headers.ratelimit).toBeDefined();
+    expect(resposta.headers['access-control-expose-headers']).toBe('RateLimit,Retry-After');
   });
 
   it('não deixa nada gravado quando uma parte falha no meio', async () => {
@@ -195,6 +224,23 @@ describe('POST /api/oficinas', () => {
 
     expect(resposta.status).toBe(429);
     expect(corpoDoErro(resposta).codigo).toBe('MUITAS_TENTATIVAS');
+  });
+
+  it('conta por pessoa atrás dos servidores do Render, mesmo com o IP forjado', async () => {
+    const app = criarApp();
+    // O formato que chega em produção: o que a pessoa mandou, o IP dela, o Cloudflare e o Render.
+    const chamar = (ip: string, forjado = '') =>
+      request(app)
+        .post('/api/oficinas')
+        .set('X-Forwarded-For', `${forjado}${ip}, 104.23.209.29, 10.27.193.183`)
+        .send({});
+
+    for (let i = 0; i < 5; i++) {
+      expect((await chamar('203.0.113.1', `1.2.3.${i},`)).status).toBe(422);
+    }
+
+    expect((await chamar('203.0.113.1', '1.2.3.9,')).status).toBe(429);
+    expect((await chamar('203.0.113.2')).status).toBe(422);
   });
 });
 

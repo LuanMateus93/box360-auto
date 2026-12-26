@@ -23,7 +23,11 @@ export const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, next)
 
 function paraErroApp(erro: unknown): ErroApp {
   if (erro instanceof ErroApp) return erro;
-  if (erro instanceof z.ZodError) return new DadosInvalidos(camposDoZod(erro));
+  if (erro instanceof z.ZodError) {
+    // Sem caminho, o erro é do corpo inteiro (ex.: não veio nada): vai na mensagem, e não num campo.
+    const doCorpo = erro.issues.find((problema) => problema.path.length === 0);
+    return new DadosInvalidos(camposDoZod(erro), doCorpo?.message);
+  }
   return deErroHttp(erro) ?? new ErroApp(500, 'ERRO_INTERNO', 'Erro inesperado. Tente de novo.');
 }
 
@@ -31,6 +35,7 @@ function paraErroApp(erro: unknown): ErroApp {
 function camposDoZod(erro: z.ZodError): Record<string, string[]> {
   const campos: Record<string, string[]> = {};
   for (const problema of erro.issues) {
+    if (problema.path.length === 0) continue;
     (campos[problema.path.join('.')] ??= []).push(problema.message);
   }
   return campos;

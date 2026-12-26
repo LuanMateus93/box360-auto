@@ -7,13 +7,8 @@ import { indiceRepetido } from '../../shared/db/erros-do-banco';
 import { prisma } from '../../shared/db/prisma';
 import { DadosInvalidos, JaCadastrado } from '../../shared/erros';
 
-// Funções, e não erros prontos: um erro criado aqui guardaria a pilha do carregamento do arquivo.
-const REPETICOES: Record<string, () => JaCadastrado> = {
-  credencial_email_key: () =>
-    new JaCadastrado('dono.email', 'Este e-mail já tem cadastro. Entre com ele ou use outro.'),
-  oficina_documento_hash_key: () =>
-    new JaCadastrado('oficina.documento', 'Já existe uma oficina com este CPF ou CNPJ.'),
-};
+// Só estes: a repetição em outro índice seria um erro nosso, e não de quem preencheu o cadastro.
+const INDICES_DO_CADASTRO = ['credencial_email_key', 'oficina_documento_hash_key'];
 
 const DIAS_DE_TESTE = 14;
 // Horário de Brasília: a oficina ainda não escolhe o fuso no cadastro.
@@ -76,8 +71,8 @@ export async function cadastrarOficina(dados: CadastroOficina, agora = new Date(
       };
     });
   } catch (erro) {
-    const repeticao = REPETICOES[indiceRepetido(erro) ?? ''];
-    throw repeticao ? repeticao() : erro;
+    if (INDICES_DO_CADASTRO.includes(indiceRepetido(erro) ?? '')) throw new JaCadastrado();
+    throw erro;
   }
 }
 

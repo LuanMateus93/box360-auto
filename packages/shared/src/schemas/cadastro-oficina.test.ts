@@ -128,6 +128,26 @@ describe('cadastroOficinaSchema', () => {
     });
   });
 
+  it('avisa em português quando falta um bloco inteiro', () => {
+    expect(erros({})).toEqual({
+      dono: ['Informe os dados do dono'],
+      oficina: ['Informe os dados da oficina'],
+      aceiteTermos: ['É preciso aceitar os termos de uso'],
+    });
+    expect(erros(undefined)).toEqual({ '': ['Informe os dados do cadastro'] });
+  });
+
+  it('recusa o caractere nulo', () => {
+    const dados = cadastroValido();
+    dados.dono.nome = 'Mateus\0Silva';
+    dados.oficina.complemento = 'Sala\0 2';
+
+    expect(erros(dados)).toEqual({
+      'dono.nome': ['Tem um caractere inválido'],
+      'oficina.complemento': ['Tem um caractere inválido'],
+    });
+  });
+
   it('recusa texto maior que o limite', () => {
     const dados = cadastroValido();
     dados.oficina.numero = '12345678901';

@@ -42,8 +42,9 @@ export class DadosInvalidos extends ErroApp {
 }
 
 export class JaCadastrado extends ErroApp {
-  constructor(campo: string, mensagem: string) {
-    super(409, 'JA_CADASTRADO', mensagem, { [campo]: [mensagem] });
+  // Não diz qual dado repetiu: senão, daria para descobrir se um e-mail ou CPF tem cadastro.
+  constructor(mensagem = 'Já existe um cadastro com estes dados. Não é possível criar outro.') {
+    super(409, 'JA_CADASTRADO', mensagem);
   }
 }
 

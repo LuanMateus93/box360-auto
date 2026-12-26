@@ -36,8 +36,8 @@ O limite vem antes da validação: o robô que manda dados errados também gasta
 
 - **`POST /api/oficinas`:** 5 chamadas a cada 15 minutos, por IP.
 - **A contagem fica na memória da API:** zera a cada deploy, e isso não é problema enquanto a API roda numa cópia só.
-- **O cabeçalho `RateLimit`** (ex.: `"5-in-15min"; r=3; t=900`) diz quantas tentativas sobram (`r`) e em quantos segundos a contagem zera (`t`).
-- **`trust proxy` = `1`:** no Render há um servidor no meio. Sem isso, todos teriam o IP dele e dividiriam o mesmo limite. Com `true`, qualquer um trocaria de IP só mudando o cabeçalho `X-Forwarded-For`.
+- **O cabeçalho `RateLimit`** (ex.: `"5-in-15min"; r=3; t=900`) diz quantas tentativas sobram (`r`) e em quantos segundos a contagem zera (`t`). O `cors` libera a leitura dele e do `Retry-After` pelo front.
+- **`trust proxy` = `3`:** em produção há três servidores no meio: o Cloudflare e dois do Render. O `X-Forwarded-For` chega como `<IP da pessoa>, <Cloudflare>, <Render>`, e o último servidor é quem conecta na API. Com um número menor, várias pessoas dividiriam o mesmo limite; com um maior, ou com `true`, qualquer um trocaria de IP só mudando esse cabeçalho. O número foi medido no Render em 2026-12-26: se a hospedagem mudar, meça de novo.
 
 ## Documentação das rotas (Swagger)
 
@@ -84,7 +84,7 @@ Toda resposta de erro tem o mesmo formato:
 
 - **`codigo`:** fixo, para o front decidir o que fazer sem depender do texto da mensagem.
 - **`mensagem`:** o texto para mostrar ao usuário.
-- **`campos`:** só no `422` e no `409 JA_CADASTRADO`. Diz o que está errado em cada campo, pelo caminho inteiro (`dono.senha`).
+- **`campos`:** só no `422`. Diz o que está errado em cada campo, pelo caminho inteiro (`dono.senha`). Quando o corpo inteiro falta, vem vazio, e o aviso fica na `mensagem`.
 
 | Status | `codigo`               | Quando                                                                     |
 | ------ | ---------------------- | -------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ Toda resposta de erro tem o mesmo formato:
 | `403`  | `SEM_PERMISSAO`        | O usuário não tem permissão para a ação                                    |
 | `404`  | `NAO_ENCONTRADO`       | O registro ou a rota não existe                                            |
 | `409`  | `REGRA_VIOLADA`        | Uma regra do negócio impede a ação                                         |
-| `409`  | `JA_CADASTRADO`        | O e-mail ou o CPF/CNPJ já está em uso (o `campos` diz qual)                |
+| `409`  | `JA_CADASTRADO`        | O e-mail ou o CPF/CNPJ já está em uso (a resposta não diz qual)            |
 | `413`  | `CORPO_GRANDE_DEMAIS`  | O corpo em JSON passa de 100 KB                                            |
 | `422`  | `DADOS_INVALIDOS`      | Os dados enviados não passaram na validação                                |
 | `429`  | `MUITAS_TENTATIVAS`    | Passou do limite de tentativas                                             |
