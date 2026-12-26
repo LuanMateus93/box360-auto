@@ -21,6 +21,24 @@ Toda requisição passa por estes middlewares, nesta ordem. Eles são ligados em
 
 As proteções vêm antes das rotas para valer em todas elas, inclusive nas que forem criadas depois. O log vem logo depois do `helmet` para registrar também as chamadas que o `cors` e o `express.json` respondem sozinhos (preflight, `413` e `400`). O `tratarErros` fica por último porque o Express só entrega um erro aos middlewares de erro registrados depois de quem o lançou.
 
+## Middlewares de cada rota
+
+Algumas rotas têm middlewares próprios, que rodam antes do controller. Eles ficam em [`apps/api/src/shared/middlewares/`](../apps/api/src/shared/middlewares/).
+
+| Middleware                                | O que faz                                                                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `limiteDeTentativas({ maximo, minutos })` | Conta as chamadas de cada IP. Passou do máximo, responde `429` até a janela acabar                                                                |
+| `validar(schema)`                         | Confere o corpo com o schema do Zod e troca o `req.body` pelo resultado (sem espaços nas pontas, e-mail em minúsculas). Se falhar, responde `422` |
+
+O limite vem antes da validação: o robô que manda dados errados também gasta as tentativas.
+
+## Limite de tentativas
+
+- **`POST /api/oficinas`:** 5 chamadas a cada 15 minutos, por IP.
+- **A contagem fica na memória da API:** zera a cada deploy, e isso não é problema enquanto a API roda numa cópia só.
+- **O cabeçalho `RateLimit`** (ex.: `"5-in-15min"; r=3; t=900`) diz quantas tentativas sobram (`r`) e em quantos segundos a contagem zera (`t`).
+- **`trust proxy` = `1`:** no Render há um servidor no meio. Sem isso, todos teriam o IP dele e dividiriam o mesmo limite. Com `true`, qualquer um trocaria de IP só mudando o cabeçalho `X-Forwarded-For`.
+
 ## Documentação das rotas (Swagger)
 
 Com a API em desenvolvimento, `http://localhost:3333/docs` mostra as rotas registradas na documentação. Uma rota sem registro funciona, mas não aparece lá, e nada avisa. O botão **Try it out** chama a rota ali mesmo, de verdade, no banco do seu PC.
@@ -59,14 +77,14 @@ Toda resposta de erro tem o mesmo formato:
   "erro": {
     "codigo": "DADOS_INVALIDOS",
     "mensagem": "Dados inválidos.",
-    "campos": { "nome": ["Invalid input: expected string, received undefined"] }
+    "campos": { "dono.senha": ["Senha fácil de adivinhar."] }
   }
 }
 ```
 
 - **`codigo`:** fixo, para o front decidir o que fazer sem depender do texto da mensagem.
 - **`mensagem`:** o texto para mostrar ao usuário.
-- **`campos`:** só no `422`. Diz o que está errado em cada campo.
+- **`campos`:** só no `422` e no `409 JA_CADASTRADO`. Diz o que está errado em cada campo, pelo caminho inteiro (`dono.senha`).
 
 | Status | `codigo`               | Quando                                                                     |
 | ------ | ---------------------- | -------------------------------------------------------------------------- |
@@ -75,8 +93,10 @@ Toda resposta de erro tem o mesmo formato:
 | `403`  | `SEM_PERMISSAO`        | O usuário não tem permissão para a ação                                    |
 | `404`  | `NAO_ENCONTRADO`       | O registro ou a rota não existe                                            |
 | `409`  | `REGRA_VIOLADA`        | Uma regra do negócio impede a ação                                         |
+| `409`  | `JA_CADASTRADO`        | O e-mail ou o CPF/CNPJ já está em uso (o `campos` diz qual)                |
 | `413`  | `CORPO_GRANDE_DEMAIS`  | O corpo em JSON passa de 100 KB                                            |
 | `422`  | `DADOS_INVALIDOS`      | Os dados enviados não passaram na validação                                |
+| `429`  | `MUITAS_TENTATIVAS`    | Passou do limite de tentativas                                             |
 | `4xx`  | `REQUISICAO_INVALIDA`  | Outro erro do Express ao ler a requisição (ex.: `415`)                     |
 | `500`  | `ERRO_INTERNO`         | Qualquer erro inesperado, inclusive o de outra biblioteca com status `4xx` |
 | `503`  | `SERVICO_INDISPONIVEL` | Um serviço de fora, de que a ação depende, não respondeu                   |

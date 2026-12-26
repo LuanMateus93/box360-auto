@@ -23,8 +23,17 @@ export const tratarErros: ErrorRequestHandler = (erro: unknown, _req, res, next)
 
 function paraErroApp(erro: unknown): ErroApp {
   if (erro instanceof ErroApp) return erro;
-  if (erro instanceof z.ZodError) return new DadosInvalidos(z.flattenError(erro).fieldErrors);
+  if (erro instanceof z.ZodError) return new DadosInvalidos(camposDoZod(erro));
   return deErroHttp(erro) ?? new ErroApp(500, 'ERRO_INTERNO', 'Erro inesperado. Tente de novo.');
+}
+
+// O flattenError junta tudo pelo primeiro nível ("dono"), e a tela não saberia qual campo marcar.
+function camposDoZod(erro: z.ZodError): Record<string, string[]> {
+  const campos: Record<string, string[]> = {};
+  for (const problema of erro.issues) {
+    (campos[problema.path.join('.')] ??= []).push(problema.message);
+  }
+  return campos;
 }
 
 // O express.json recusa o corpo antes de qualquer rota, com um erro que já traz o status 4xx.

@@ -41,6 +41,18 @@ export class DadosInvalidos extends ErroApp {
   }
 }
 
+export class JaCadastrado extends ErroApp {
+  constructor(campo: string, mensagem: string) {
+    super(409, 'JA_CADASTRADO', mensagem, { [campo]: [mensagem] });
+  }
+}
+
+export class MuitasTentativas extends ErroApp {
+  constructor(mensagem = 'Muitas tentativas. Espere alguns minutos e tente de novo.') {
+    super(429, 'MUITAS_TENTATIVAS', mensagem);
+  }
+}
+
 export class ServicoIndisponivel extends ErroApp {
   constructor(mensagem: string, causa: Error) {
     super(503, 'SERVICO_INDISPONIVEL', mensagem);
