@@ -41,6 +41,19 @@ export class DadosInvalidos extends ErroApp {
   }
 }
 
+export class JaCadastrado extends ErroApp {
+  // Não diz qual dado repetiu: senão, daria para descobrir se um e-mail ou CPF tem cadastro.
+  constructor(mensagem = 'Já existe um cadastro com estes dados. Não é possível criar outro.') {
+    super(409, 'JA_CADASTRADO', mensagem);
+  }
+}
+
+export class MuitasTentativas extends ErroApp {
+  constructor(mensagem = 'Muitas tentativas. Espere alguns minutos e tente de novo.') {
+    super(429, 'MUITAS_TENTATIVAS', mensagem);
+  }
+}
+
 export class ServicoIndisponivel extends ErroApp {
   constructor(mensagem: string, causa: Error) {
     super(503, 'SERVICO_INDISPONIVEL', mensagem);
