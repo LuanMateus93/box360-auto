@@ -61,7 +61,7 @@ Ficam no painel do Render, nunca no repositório.
 
 `DATABASE_URL` e `DIRECT_URL` têm a senha do banco. Elas aparecem no botão **Connect** do Neon. Se uma vazar, troque a senha por lá e atualize as duas no Render e a `BACKUP_DATABASE_URL` nos secrets do GitHub. Sem isso, o [backup](backup.md) para de funcionar.
 
-### Os três segredos da API
+### Os quatro segredos da API
 
 Gere cada um com:
 
@@ -76,6 +76,7 @@ Eles não podem ser trocados como a senha do banco:
 - **`SENHA_PEPPER` perdida ou trocada:** nenhuma senha confere mais, e todo mundo precisa criar uma nova.
 - **`DOCUMENTO_CHAVE` perdida:** nenhum CPF ou CNPJ abre mais, nem os dos backups. Não há como recuperar.
 - **`DOCUMENTO_CHAVE_BUSCA` perdida ou trocada:** a busca por CPF para de achar quem já está cadastrado, até o índice de todos ser gerado de novo.
+- **`JWT_SEGREDO` vazado:** troque na hora. Todo mundo é deslogado, mas nenhum dado se perde.
 
 ## Monitoramento
 

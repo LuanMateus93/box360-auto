@@ -10,6 +10,7 @@ const completo = {
   SENHA_PEPPER: 'pepper-de-teste-sem-nenhum-segredo',
   DOCUMENTO_CHAVE: 'a'.repeat(64),
   DOCUMENTO_CHAVE_BUSCA: 'b'.repeat(64),
+  JWT_SEGREDO: 'c'.repeat(64),
 };
 
 function errosDe(dados: Record<string, string | undefined>) {
@@ -29,6 +30,7 @@ describe('esquemaEnv', () => {
       SENHA_PEPPER: 'pepper-de-teste-sem-nenhum-segredo',
       DOCUMENTO_CHAVE: 'a'.repeat(64),
       DOCUMENTO_CHAVE_BUSCA: 'b'.repeat(64),
+      JWT_SEGREDO: 'c'.repeat(64),
     });
   });
 
@@ -45,6 +47,7 @@ describe('esquemaEnv', () => {
       'SENHA_PEPPER',
       'DOCUMENTO_CHAVE',
       'DOCUMENTO_CHAVE_BUSCA',
+      'JWT_SEGREDO',
     ]);
   });
 
@@ -101,6 +104,15 @@ describe('esquemaEnv', () => {
     ['fora do hexadecimal', 'g'.repeat(64)],
   ])('recusa DOCUMENTO_CHAVE %s', (_caso, valor) => {
     expect(errosDe({ ...completo, DOCUMENTO_CHAVE: valor }).DOCUMENTO_CHAVE).toEqual([
+      'precisa ter 64 caracteres hexadecimais (0 a 9 e a a f)',
+    ]);
+  });
+
+  it.each([
+    ['curto', 'c'.repeat(63)],
+    ['fora do hexadecimal', 'z'.repeat(64)],
+  ])('recusa JWT_SEGREDO %s', (_caso, valor) => {
+    expect(errosDe({ ...completo, JWT_SEGREDO: valor }).JWT_SEGREDO).toEqual([
       'precisa ter 64 caracteres hexadecimais (0 a 9 e a a f)',
     ]);
   });

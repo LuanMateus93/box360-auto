@@ -14,6 +14,7 @@ export default defineConfig({
       SENHA_PEPPER: 'pepper-so-para-os-testes-sem-segredo',
       DOCUMENTO_CHAVE: '0'.repeat(64),
       DOCUMENTO_CHAVE_BUSCA: '1'.repeat(64),
+      JWT_SEGREDO: '2'.repeat(64),
     },
   },
 });

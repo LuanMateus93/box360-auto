@@ -75,8 +75,51 @@ model Credencial {
   atualizadoEm   DateTime       @updatedAt @map("atualizado_em") @db.Timestamptz(3)
 
   usuario Usuario?
+  sessoes Sessao[]
 
   @@map("credencial")
+}
+
+enum AppSessao {
+  web
+  pwa
+
+  @@map("app_sessao")
+}
+
+model Sessao {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  credencialId String    @map("credencial_id") @db.Uuid
+  // A duração depende do app: no web, 12 horas sem uso; no PWA, 30 dias.
+  app          AppSessao
+  dispositivo  String?
+  ultimoUsoEm  DateTime  @default(now()) @map("ultimo_uso_em") @db.Timestamptz(3)
+  expiraEm     DateTime  @map("expira_em") @db.Timestamptz(3)
+  revogadaEm   DateTime? @map("revogada_em") @db.Timestamptz(3)
+  criadoEm     DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  credencial    Credencial     @relation(fields: [credencialId], references: [id])
+  refreshTokens RefreshToken[]
+
+  // Revogar todas as sessões de uma conta busca por aqui.
+  @@index([credencialId])
+  @@map("sessao")
+}
+
+model RefreshToken {
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  sessaoId     String    @map("sessao_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  // Fica guardado depois de usado: se o mesmo token voltar, é sinal de roubo.
+  usadoEm      DateTime? @map("usado_em") @db.Timestamptz(3)
+  criadoEm     DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  sessao Sessao @relation(fields: [sessaoId], references: [id])
+
+  @@index([sessaoId])
+  @@map("refresh_token")
 }
 
 enum TipoUsuario {

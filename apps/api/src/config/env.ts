@@ -45,6 +45,8 @@ export const esquemaEnv = z
     SENHA_PEPPER: obrigatoria().pipe(z.string().min(32, 'precisa ter pelo menos 32 caracteres')),
     DOCUMENTO_CHAVE: chaveDe32Bytes(),
     DOCUMENTO_CHAVE_BUSCA: chaveDe32Bytes(),
+    // Quem tem este segredo assina um crachá de qualquer conta.
+    JWT_SEGREDO: chaveDe32Bytes(),
   })
   // Cada chave com uma função só: com a mesma nas duas, a chave da criptografia também iria para o HMAC.
   // Em minúsculas, porque "AB" e "ab" são o mesmo byte em hexadecimal.
