@@ -40,6 +40,15 @@ A consulta ao banco roda em toda chamada, mesmo com o token válido: ele vale 15
 
 `401` e `403` não são a mesma coisa: o `401` diz "não sei quem você é" (sem login, ou com o login vencido), e o front manda para a tela de login; o `403` diz "sei quem você é, mas você não pode fazer isso".
 
+## Renovar a sessão
+
+O token de acesso vale 15 minutos. Quando uma rota responde `401`, o front chama `POST /api/auth/renovar` uma vez, sem corpo: o cookie `box360_renovacao` vai junto sozinho, porque o caminho dele é `/api/auth`. Com `204`, o front repete a chamada que falhou; com `401`, manda para a tela de login.
+
+- **Rotação:** cada renovação marca o token de renovação como usado e grava um novo no cookie, na mesma transação. Ela também empurra o fim da sessão: 12 horas no site e 30 dias no celular, contados do último uso.
+- **Reuso:** um token já usado que volta mais de 10 segundos depois é sinal de cópia. Como não dá para saber qual das cópias é a do dono, todas as sessões da conta são encerradas, vai um aviso (`warn`) para o log e a resposta é `401`.
+- **Tolerância de 10 segundos:** duas abas podem renovar ao mesmo tempo com o mesmo token. Dentro dessa janela, a segunda recebe só um token de acesso novo, e o cookie de renovação, que a primeira já trocou, fica como está.
+- **O token novo sai do banco, e não do antigo:** leva o tipo de usuário e a oficina de agora, e a conta desativada não renova.
+
 ## Limite de tentativas
 
 - **`POST /api/oficinas`:** 5 chamadas a cada 15 minutos, por IP.

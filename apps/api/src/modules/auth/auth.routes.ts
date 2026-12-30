@@ -3,12 +3,12 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { TipoCredencial, TipoUsuario } from '../../generated/prisma/enums';
 import { entrarComSenha } from '../../shared/auth/estrategia-local';
-import { COOKIE_ACESSO } from '../../shared/auth/cookies';
+import { COOKIE_ACESSO, COOKIE_RENOVACAO } from '../../shared/auth/cookies';
 import { registro } from '../../shared/docs';
 import { autenticar } from '../../shared/middlewares/autenticar';
 import { limiteDeTentativas } from '../../shared/middlewares/limite-tentativas';
 import { validar } from '../../shared/middlewares/validar';
-import { entrar, eu } from './auth.controller';
+import { entrar, eu, renovar } from './auth.controller';
 
 registro.registerPath({
   method: 'post',
@@ -44,6 +44,30 @@ registro.registerComponent('securitySchemes', 'cookieDeAcesso', {
   type: 'apiKey',
   in: 'cookie',
   name: COOKIE_ACESSO,
+});
+
+registro.registerComponent('securitySchemes', 'cookieDeRenovacao', {
+  type: 'apiKey',
+  in: 'cookie',
+  name: COOKIE_RENOVACAO,
+});
+
+registro.registerPath({
+  method: 'post',
+  path: '/api/auth/renovar',
+  tags: ['Acesso'],
+  summary: 'Troca o token de acesso vencido por um novo, e o de renovação junto',
+  security: [{ cookieDeRenovacao: [] }],
+  responses: {
+    204: {
+      description:
+        'Cookies novos gravados. Até 10 segundos depois de outra renovação com o mesmo token, só o de acesso',
+    },
+    401: {
+      description:
+        'Sem cookie, token desconhecido, sessão encerrada ou vencida, ou conta desativada. Token já usado encerra todas as sessões da conta',
+    },
+  },
 });
 
 registro.registerPath({
@@ -94,6 +118,7 @@ export function criarAuthRoutes() {
     entrarComSenha,
     entrar,
   );
+  rotas.post('/renovar', renovar);
   rotas.get('/eu', autenticar, eu);
   return rotas;
 }

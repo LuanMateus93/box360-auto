@@ -16,13 +16,16 @@ const BASE: CookieOptions = {
 
 export function gravarCookiesDaSessao(
   res: Response,
-  { acesso, renovacao, expiraEm }: { acesso: string; renovacao: string; expiraEm: Date },
+  { acesso, renovacao, expiraEm }: { acesso: string; renovacao?: string; expiraEm?: Date },
 ) {
   res.cookie(COOKIE_ACESSO, acesso, {
     ...BASE,
     path: '/api',
     maxAge: MINUTOS_DO_ACESSO * 60 * 1000,
   });
+  // Sem token novo, o cookie fica como está: na renovação dentro da tolerância, a outra aba já
+  // gravou o próximo, e sobrescrever voltaria para o que já foi usado.
+  if (!renovacao || !expiraEm) return;
   // Só nas rotas de /api/auth: o token que dura dias não viaja em toda chamada, só quando é usado.
   res.cookie(COOKIE_RENOVACAO, renovacao, { ...BASE, path: '/api/auth', expires: expiraEm });
 }

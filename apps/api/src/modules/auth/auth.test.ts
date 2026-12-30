@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import type { App } from '@box360/shared';
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarApp } from '../../app';
 import { env } from '../../config/env';
 import type { StatusUsuario } from '../../generated/prisma/enums';
@@ -11,7 +12,7 @@ import { COOKIE_ACESSO, COOKIE_RENOVACAO } from '../../shared/auth/cookies';
 import { conferirSenha, gerarHash, precisaDeNovoHash } from '../../shared/auth/senha';
 import { hashDoToken } from '../../shared/auth/token-aleatorio';
 import { prisma } from '../../shared/db/prisma';
-import { PRAZO_DA_SESSAO } from './auth.service';
+import { PRAZO_DA_SESSAO, TOLERANCIA_DO_REUSO } from './auth.service';
 
 const SENHA = 'cafe-trator-lua';
 
@@ -73,6 +74,35 @@ function cookie(resposta: request.Response, nome: string): string | undefined {
 
 function valorDoCookie(linha: string | undefined): string {
   return decodeURIComponent(linha?.split(';')[0]?.split('=')[1] ?? '');
+}
+
+// Entra de verdade e devolve os dois tokens, prontos para ir no cabeçalho Cookie.
+async function logar(opcoes?: Parameters<typeof criarConta>[0], app: App = 'web') {
+  const conta = await criarConta(opcoes);
+  return { ...conta, ...(await entrarNaConta(conta.email, app)) };
+}
+
+// Separado do logar para a mesma conta abrir mais de uma sessão.
+async function entrarNaConta(email: string, app: App = 'web') {
+  const resposta = await entrar({ email, senha: SENHA, app });
+  const token = valorDoCookie(cookie(resposta, COOKIE_ACESSO));
+  const acesso = conferirAcesso(token);
+  if (!acesso) throw new Error('O login do teste não devolveu um token válido');
+  return {
+    token,
+    renovacao: valorDoCookie(cookie(resposta, COOKIE_RENOVACAO)),
+    sessaoId: acesso.sid,
+  };
+}
+
+function eu(token?: string) {
+  const chamada = request(criarApp()).get('/api/auth/eu');
+  return token === undefined ? chamada : chamada.set('Cookie', `${COOKIE_ACESSO}=${token}`);
+}
+
+function esperar401(resposta: request.Response) {
+  expect(resposta.status).toBe(401);
+  expect((resposta.body as { erro: { codigo: string } }).erro.codigo).toBe('NAO_AUTENTICADO');
 }
 
 afterAll(async () => {
@@ -232,26 +262,6 @@ describe('POST /api/auth/entrar', () => {
 });
 
 describe('GET /api/auth/eu', () => {
-  // Entra de verdade e devolve o crachá, pronto para ir no cabeçalho Cookie.
-  async function logar(opcoes?: Parameters<typeof criarConta>[0]) {
-    const conta = await criarConta(opcoes);
-    const resposta = await entrar({ email: conta.email, senha: SENHA, app: 'web' });
-    const token = valorDoCookie(cookie(resposta, COOKIE_ACESSO));
-    const acesso = conferirAcesso(token);
-    if (!acesso) throw new Error('O login do teste não devolveu um token válido');
-    return { ...conta, token, sessaoId: acesso.sid };
-  }
-
-  function eu(token?: string) {
-    const chamada = request(criarApp()).get('/api/auth/eu');
-    return token === undefined ? chamada : chamada.set('Cookie', `${COOKIE_ACESSO}=${token}`);
-  }
-
-  function esperar401(resposta: request.Response) {
-    expect(resposta.status).toBe(401);
-    expect((resposta.body as { erro: { codigo: string } }).erro.codigo).toBe('NAO_AUTENTICADO');
-  }
-
   it('logado, diz quem é a pessoa e de qual oficina', async () => {
     const { email, oficinaId, token } = await logar();
 
@@ -316,5 +326,166 @@ describe('GET /api/auth/eu', () => {
     await prisma.usuario.update({ where: { credencialId }, data: { status: 'inativo' } });
 
     esperar401(await eu(token));
+  });
+});
+
+describe('POST /api/auth/renovar', () => {
+  const MINUTO = 60 * 1000;
+  const DIA = 24 * 60 * MINUTO;
+
+  function renovar(token?: string) {
+    const chamada = request(criarApp()).post('/api/auth/renovar');
+    return token === undefined ? chamada : chamada.set('Cookie', `${COOKIE_RENOVACAO}=${token}`);
+  }
+
+  // Só a data é simulada: com os timers falsos, o supertest e o banco ficariam esperando para sempre.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function avancar(ms: number) {
+    vi.setSystemTime(Date.now() + ms);
+  }
+
+  it('com o token de acesso vencido, renovar entrega um que funciona', async () => {
+    const { token, renovacao } = await logar();
+    avancar(16 * MINUTO);
+    esperar401(await eu(token));
+
+    const resposta = await renovar(renovacao);
+
+    expect(resposta.status).toBe(204);
+    const novo = valorDoCookie(cookie(resposta, COOKIE_ACESSO));
+    const proximaRenovacao = valorDoCookie(cookie(resposta, COOKIE_RENOVACAO));
+    expect(proximaRenovacao).not.toBe('');
+    expect(proximaRenovacao).not.toBe(renovacao);
+    expect((await eu(novo)).status).toBe(200);
+  });
+
+  it('marca o token como usado, cria o próximo e empurra o prazo da sessão', async () => {
+    const { renovacao, sessaoId } = await logar();
+    avancar(2 * 60 * MINUTO);
+    const agora = Date.now();
+
+    const resposta = await renovar(renovacao);
+
+    const anterior = await prisma.refreshToken.findUniqueOrThrow({
+      where: { tokenHash: hashDoToken(renovacao) },
+    });
+    expect(anterior.usadoEm?.getTime()).toBe(agora);
+    const proximo = valorDoCookie(cookie(resposta, COOKIE_RENOVACAO));
+    const novo = await prisma.refreshToken.findUnique({
+      where: { tokenHash: hashDoToken(proximo) },
+    });
+    expect(novo?.sessaoId).toBe(sessaoId);
+    expect(novo?.usadoEm).toBeNull();
+    const sessao = await prisma.sessao.findUniqueOrThrow({ where: { id: sessaoId } });
+    expect(sessao.ultimoUsoEm.getTime()).toBe(agora);
+    expect(sessao.expiraEm.getTime()).toBe(agora + PRAZO_DA_SESSAO.web);
+  });
+
+  it('usar o mesmo token duas vezes derruba todas as sessões da conta', async () => {
+    const primeira = await logar();
+    const segunda = await entrarNaConta(primeira.email);
+    const resposta = await renovar(primeira.renovacao);
+    const proxima = valorDoCookie(cookie(resposta, COOKIE_RENOVACAO));
+    avancar(TOLERANCIA_DO_REUSO + 1000);
+
+    esperar401(await renovar(primeira.renovacao));
+
+    const sessoes = await prisma.sessao.findMany({
+      where: { credencialId: primeira.credencialId },
+    });
+    expect(sessoes).toHaveLength(2);
+    expect(sessoes.every((sessao) => sessao.revogadaEm !== null)).toBe(true);
+    // Nem o dono (com o token novo), nem a outra sessão da conta continuam valendo.
+    esperar401(await renovar(proxima));
+    esperar401(await eu(segunda.token));
+  });
+
+  it('dentro da tolerância, o mesmo token troca só o de acesso e não derruba nada', async () => {
+    const { renovacao, sessaoId } = await logar();
+    await renovar(renovacao);
+    avancar(TOLERANCIA_DO_REUSO - 1000);
+
+    const resposta = await renovar(renovacao);
+
+    expect(resposta.status).toBe(204);
+    expect((await eu(valorDoCookie(cookie(resposta, COOKIE_ACESSO)))).status).toBe(200);
+    // Sem Set-Cookie de renovação: o cookie da outra aba, já com o token novo, fica como está.
+    expect(cookie(resposta, COOKIE_RENOVACAO)).toBeUndefined();
+    const sessao = await prisma.sessao.findUniqueOrThrow({ where: { id: sessaoId } });
+    expect(sessao.revogadaEm).toBeNull();
+  });
+
+  it('duas renovações ao mesmo tempo dão certo, e só uma cria o próximo token', async () => {
+    const { renovacao, sessaoId } = await logar();
+
+    const respostas = await Promise.all([renovar(renovacao), renovar(renovacao)]);
+
+    expect(respostas.map((resposta) => resposta.status)).toEqual([204, 204]);
+    expect(await prisma.refreshToken.count({ where: { sessaoId } })).toBe(2);
+  });
+
+  it('depois de 12 horas sem uso, a sessão do site não renova', async () => {
+    const { renovacao } = await logar();
+    avancar(PRAZO_DA_SESSAO.web + 1000);
+
+    esperar401(await renovar(renovacao));
+  });
+
+  it('no site, cada renovação dá mais 12 horas a partir dali', async () => {
+    const { renovacao } = await logar();
+    avancar(11 * 60 * MINUTO);
+    const resposta = await renovar(renovacao);
+    avancar(11 * 60 * MINUTO);
+
+    // 22 horas depois do login, mas só 11 depois do último uso.
+    expect((await renovar(valorDoCookie(cookie(resposta, COOKIE_RENOVACAO)))).status).toBe(204);
+  });
+
+  it('no celular, renova até 30 dias depois do último uso', async () => {
+    const { renovacao } = await logar(undefined, 'pwa');
+    avancar(29 * DIA);
+    const resposta = await renovar(renovacao);
+    expect(resposta.status).toBe(204);
+    const proxima = valorDoCookie(cookie(resposta, COOKIE_RENOVACAO));
+
+    avancar(PRAZO_DA_SESSAO.pwa + 1000);
+
+    esperar401(await renovar(proxima));
+  });
+
+  it('sem cookie ou com um token que não existe, dá 401', async () => {
+    esperar401(await renovar());
+    esperar401(await renovar('token-que-nao-existe'));
+  });
+
+  it('com a sessão encerrada, dá 401', async () => {
+    const { renovacao, sessaoId } = await logar();
+    await prisma.sessao.update({ where: { id: sessaoId }, data: { revogadaEm: new Date() } });
+
+    esperar401(await renovar(renovacao));
+  });
+
+  it('o usuário desativado não renova', async () => {
+    const { renovacao, credencialId } = await logar();
+    await prisma.usuario.update({ where: { credencialId }, data: { status: 'inativo' } });
+
+    esperar401(await renovar(renovacao));
+  });
+
+  it('o token novo leva o tipo de usuário atual, e não o do login', async () => {
+    const { renovacao, credencialId } = await logar();
+    await prisma.usuario.update({ where: { credencialId }, data: { tipo: 'socio' } });
+
+    const resposta = await renovar(renovacao);
+
+    expect(conferirAcesso(valorDoCookie(cookie(resposta, COOKIE_ACESSO)))?.tipoUsuario).toBe(
+      'socio',
+    );
   });
 });

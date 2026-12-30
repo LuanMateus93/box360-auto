@@ -1,9 +1,10 @@
 import type { Entrar } from '@box360/shared';
 import type { Request, Response } from 'express';
-import { gravarCookiesDaSessao } from '../../shared/auth/cookies';
+import { COOKIE_RENOVACAO, gravarCookiesDaSessao } from '../../shared/auth/cookies';
 import type { ContaConferida } from '../../shared/auth/estrategia-local';
+import { NaoAutenticado } from '../../shared/erros';
 import { contaLogada } from '../../shared/middlewares/autenticar';
-import { abrirSessao, buscarContaLogada } from './auth.service';
+import { abrirSessao, buscarContaLogada, renovarSessao } from './auth.service';
 
 export async function entrar(req: Request, res: Response) {
   // O entrarComSenha só chega aqui com a conta conferida.
@@ -15,6 +16,16 @@ export async function entrar(req: Request, res: Response) {
 
   // Os tokens ficam só nos cookies: no corpo, o JavaScript da página conseguiria ler.
   res.status(200).json({ tipoConta: conta.tipoConta });
+}
+
+export async function renovar(req: Request, res: Response) {
+  // O cookie-parser tipa os cookies como any.
+  const cookies = req.cookies as Record<string, unknown> | undefined;
+  const token = cookies?.[COOKIE_RENOVACAO];
+  if (typeof token !== 'string') throw new NaoAutenticado();
+
+  gravarCookiesDaSessao(res, await renovarSessao(token));
+  res.status(204).end();
 }
 
 export async function eu(req: Request, res: Response) {
