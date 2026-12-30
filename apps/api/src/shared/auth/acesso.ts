@@ -13,6 +13,8 @@ const ALGORITMO = 'HS256';
 // guardaria as antigas.
 const conteudoSchema = z.object({
   sub: z.uuid(),
+  // A sessão de onde o token saiu: sem ela, não daria para saber se foi encerrada antes dos 15 minutos.
+  sid: z.uuid(),
   tipoConta: z.enum(TipoCredencial),
   oficinaId: z.uuid().optional(),
   tipoUsuario: z.enum(TipoUsuario).optional(),

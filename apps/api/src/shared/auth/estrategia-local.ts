@@ -7,8 +7,8 @@ import { NaoAutenticado } from '../erros';
 import type { Acesso } from './acesso';
 import { conferirSenha, gerarHash, precisaDeNovoHash } from './senha';
 
-// O que o crachá leva: quem entrou e, se for da oficina, de qual e com que papel.
-export type ContaConferida = Acesso;
+// O que o crachá leva, menos a sessão: ela só existe depois que a senha confere.
+export type ContaConferida = Omit<Acesso, 'sid'>;
 
 // Criado uma vez, na primeira tentativa com e-mail que não existe, e reaproveitado depois.
 let hashFalso: Promise<string> | undefined;

@@ -32,6 +32,14 @@ Algumas rotas têm middlewares próprios, que rodam antes do controller. Eles fi
 
 O limite vem antes da validação: o robô que manda dados errados também gasta as tentativas.
 
+### `autenticar`
+
+Fica na frente de toda rota que exige login (ex.: `GET /api/auth/eu`). Ele lê o cookie `box360_acesso`, confere a assinatura do token e, depois, consulta o banco: a sessão do token (`sid`) tem que estar aberta e dentro do prazo, e o usuário tem que estar ativo. Se qualquer conferência falhar, responde `401`, sempre com a mesma mensagem. Se todas passarem, a rota lê quem está logado com `contaLogada(req)`.
+
+A consulta ao banco roda em toda chamada, mesmo com o token válido: ele vale 15 minutos, e sair ou desativar alguém tem que valer na hora. Ela traz só os campos que a conferência usa.
+
+`401` e `403` não são a mesma coisa: o `401` diz "não sei quem você é" (sem login, ou com o login vencido), e o front manda para a tela de login; o `403` diz "sei quem você é, mas você não pode fazer isso".
+
 ## Limite de tentativas
 
 - **`POST /api/oficinas`:** 5 chamadas a cada 15 minutos, por IP.

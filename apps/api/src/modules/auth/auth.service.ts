@@ -22,7 +22,7 @@ export async function abrirSessao(
   // No banco vai só o hash: quem copiar a tabela não consegue usar os tokens.
   const renovacao = gerarTokenAleatorio();
 
-  await prisma.$transaction([
+  const [sessao] = await prisma.$transaction([
     prisma.sessao.create({
       data: {
         credencialId: conta.sub,
@@ -36,5 +36,34 @@ export async function abrirSessao(
     prisma.credencial.update({ where: { id: conta.sub }, data: { ultimoLoginEm: agora } }),
   ]);
 
-  return { acesso: assinarAcesso(conta), renovacao: renovacao.token, expiraEm };
+  return {
+    acesso: assinarAcesso({ ...conta, sid: sessao.id }),
+    renovacao: renovacao.token,
+    expiraEm,
+  };
+}
+
+export async function buscarContaLogada(credencialId: string) {
+  const credencial = await prisma.credencial.findUniqueOrThrow({
+    where: { id: credencialId },
+    select: {
+      email: true,
+      tipo: true,
+      usuario: {
+        select: { nome: true, tipo: true, oficina: { select: { id: true, nomeFantasia: true } } },
+      },
+    },
+  });
+  const { usuario } = credencial;
+
+  // TODO: devolver os dados do cliente, quando a tabela dele existir.
+  if (!usuario) return { tipoConta: credencial.tipo, email: credencial.email };
+
+  return {
+    tipoConta: credencial.tipo,
+    email: credencial.email,
+    nome: usuario.nome,
+    tipoUsuario: usuario.tipo,
+    oficina: usuario.oficina,
+  };
 }

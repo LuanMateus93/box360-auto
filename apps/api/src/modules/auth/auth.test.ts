@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { criarApp } from '../../app';
@@ -126,6 +127,7 @@ describe('POST /api/auth/entrar', () => {
     expect(sessao.refreshTokens[0]?.tokenHash).toBe(hashDoToken(token));
     expect(sessao.refreshTokens[0]?.tokenHash).not.toBe(token);
     expect(sessao.credencial.ultimoLoginEm).toBeInstanceOf(Date);
+    expect(conferirAcesso(valorDoCookie(cookie(resposta, COOKIE_ACESSO)))?.sid).toBe(sessao.id);
   });
 
   it.each([
@@ -226,5 +228,93 @@ describe('POST /api/auth/entrar', () => {
     expect((resposta.body as { erro: { campos: object } }).erro.campos).toEqual({
       app: ['Informe o app: web ou pwa'],
     });
+  });
+});
+
+describe('GET /api/auth/eu', () => {
+  // Entra de verdade e devolve o crachá, pronto para ir no cabeçalho Cookie.
+  async function logar(opcoes?: Parameters<typeof criarConta>[0]) {
+    const conta = await criarConta(opcoes);
+    const resposta = await entrar({ email: conta.email, senha: SENHA, app: 'web' });
+    const token = valorDoCookie(cookie(resposta, COOKIE_ACESSO));
+    const acesso = conferirAcesso(token);
+    if (!acesso) throw new Error('O login do teste não devolveu um token válido');
+    return { ...conta, token, sessaoId: acesso.sid };
+  }
+
+  function eu(token?: string) {
+    const chamada = request(criarApp()).get('/api/auth/eu');
+    return token === undefined ? chamada : chamada.set('Cookie', `${COOKIE_ACESSO}=${token}`);
+  }
+
+  function esperar401(resposta: request.Response) {
+    expect(resposta.status).toBe(401);
+    expect((resposta.body as { erro: { codigo: string } }).erro.codigo).toBe('NAO_AUTENTICADO');
+  }
+
+  it('logado, diz quem é a pessoa e de qual oficina', async () => {
+    const { email, oficinaId, token } = await logar();
+
+    const resposta = await eu(token);
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.body).toEqual({
+      tipoConta: 'usuario',
+      email,
+      nome: 'Ana',
+      tipoUsuario: 'dono_principal',
+      oficina: { id: oficinaId, nomeFantasia: 'Oficina de Teste' },
+    });
+  });
+
+  it('sem cookie, dá 401', async () => {
+    esperar401(await eu());
+  });
+
+  it('com o token alterado, dá 401', async () => {
+    const { token } = await logar();
+    const [cabecalho, conteudo = '', assinatura] = token.split('.');
+    const socio = Buffer.from(conteudo, 'base64url').toString().replace('dono_principal', 'socio');
+
+    esperar401(await eu(`${cabecalho}.${Buffer.from(socio).toString('base64url')}.${assinatura}`));
+  });
+
+  it('com o token vencido, dá 401', async () => {
+    const { token } = await logar();
+    const conteudo = conferirAcesso(token);
+    // Assinado com o segredo certo, só que vencido há um minuto.
+    const vencido = jwt.sign(
+      { ...conteudo, exp: Math.floor(Date.now() / 1000) - 60 },
+      Buffer.from(env.JWT_SEGREDO, 'hex'),
+      { algorithm: 'HS256' },
+    );
+
+    esperar401(await eu(vencido));
+  });
+
+  it('com a sessão encerrada, dá 401 antes de o token vencer', async () => {
+    const { token, sessaoId } = await logar();
+    await prisma.sessao.update({ where: { id: sessaoId }, data: { revogadaEm: new Date() } });
+
+    esperar401(await eu(token));
+  });
+
+  it('com a sessão vencida, dá 401', async () => {
+    const { token, sessaoId } = await logar();
+    await prisma.sessao.update({
+      where: { id: sessaoId },
+      data: { expiraEm: new Date(Date.now() - 1000) },
+    });
+
+    esperar401(await eu(token));
+  });
+
+  it('desativar o usuário derruba o acesso na chamada seguinte', async () => {
+    const { token, credencialId } = await logar();
+    expect((await eu(token)).status).toBe(200);
+
+    await prisma.usuario.update({ where: { credencialId }, data: { status: 'inativo' } });
+
+    esperar401(await eu(token));
   });
 });

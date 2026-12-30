@@ -1,11 +1,14 @@
 import { entrarSchema } from '@box360/shared';
 import { Router } from 'express';
 import { z } from 'zod';
+import { TipoCredencial, TipoUsuario } from '../../generated/prisma/enums';
 import { entrarComSenha } from '../../shared/auth/estrategia-local';
+import { COOKIE_ACESSO } from '../../shared/auth/cookies';
 import { registro } from '../../shared/docs';
+import { autenticar } from '../../shared/middlewares/autenticar';
 import { limiteDeTentativas } from '../../shared/middlewares/limite-tentativas';
 import { validar } from '../../shared/middlewares/validar';
-import { entrar } from './auth.controller';
+import { entrar, eu } from './auth.controller';
 
 registro.registerPath({
   method: 'post',
@@ -37,6 +40,39 @@ registro.registerPath({
   },
 });
 
+registro.registerComponent('securitySchemes', 'cookieDeAcesso', {
+  type: 'apiKey',
+  in: 'cookie',
+  name: COOKIE_ACESSO,
+});
+
+registro.registerPath({
+  method: 'get',
+  path: '/api/auth/eu',
+  tags: ['Acesso'],
+  summary: 'Diz quem está logado e de qual oficina',
+  security: [{ cookieDeAcesso: [] }],
+  responses: {
+    200: {
+      description: 'A conta da sessão. Nome, tipo de usuário e oficina só na conta da oficina',
+      content: {
+        'application/json': {
+          schema: z.object({
+            tipoConta: z.enum(TipoCredencial),
+            email: z.email(),
+            nome: z.string().optional(),
+            tipoUsuario: z.enum(TipoUsuario).optional(),
+            oficina: z.object({ id: z.uuid(), nomeFantasia: z.string() }).optional(),
+          }),
+        },
+      },
+    },
+    401: {
+      description: 'Sem login, token vencido ou alterado, sessão encerrada ou conta desativada',
+    },
+  },
+});
+
 // O corpo ainda não passou pelo schema: normaliza aqui para "Ana@x.com" e "ana@x.com" contarem juntos.
 function emailDaTentativa(req: { body?: unknown }): string {
   const corpo = req.body as { email?: unknown } | undefined;
@@ -58,5 +94,6 @@ export function criarAuthRoutes() {
     entrarComSenha,
     entrar,
   );
+  rotas.get('/eu', autenticar, eu);
   return rotas;
 }

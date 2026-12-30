@@ -4,6 +4,7 @@ import { assinarAcesso, conferirAcesso, type Acesso } from './acesso';
 
 const dono: Acesso = {
   sub: '01972f3a-1b2c-7d4e-8f90-123456789abc',
+  sid: '01972f3a-1b2c-7d4e-8f90-aaaaaaaaaaaa',
   tipoConta: 'usuario',
   oficinaId: '01972f3a-1b2c-7d4e-8f90-cba987654321',
   tipoUsuario: 'dono_principal',
@@ -32,15 +33,16 @@ describe('access token', () => {
   });
 
   it('aceita o cliente, que ainda não escolheu a oficina', () => {
-    const cliente: Acesso = { sub: dono.sub, tipoConta: 'cliente' };
+    const cliente: Acesso = { sub: dono.sub, sid: dono.sid, tipoConta: 'cliente' };
     expect(conferirAcesso(assinarAcesso(cliente))).toEqual(cliente);
   });
 
-  it('leva só o id, o tipo de conta, a oficina, o tipo de usuário e as datas', () => {
+  it('leva só o id, a sessão, o tipo de conta, a oficina, o tipo de usuário e as datas', () => {
     expect(Object.keys(lerConteudo(assinarAcesso(dono))).sort()).toEqual([
       'exp',
       'iat',
       'oficinaId',
+      'sid',
       'sub',
       'tipoConta',
       'tipoUsuario',
