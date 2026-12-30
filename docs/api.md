@@ -25,16 +25,17 @@ As proteções vêm antes das rotas para valer em todas elas, inclusive nas que 
 
 Algumas rotas têm middlewares próprios, que rodam antes do controller. Eles ficam em [`apps/api/src/shared/middlewares/`](../apps/api/src/shared/middlewares/).
 
-| Middleware                                | O que faz                                                                                                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `limiteDeTentativas({ maximo, minutos })` | Conta as chamadas de cada IP. Passou do máximo, responde `429` até a janela acabar                                                                |
-| `validar(schema)`                         | Confere o corpo com o schema do Zod e troca o `req.body` pelo resultado (sem espaços nas pontas, e-mail em minúsculas). Se falhar, responde `422` |
+| Middleware                                                        | O que faz                                                                                                                                                                    |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `limiteDeTentativas({ maximo, minutos, chave?, contarSoErros? })` | Conta as chamadas de cada IP (ou pela `chave`, ex.: o e-mail). Passou do máximo, responde `429` até a janela acabar. Com `contarSoErros`, as respostas de sucesso não contam |
+| `validar(schema)`                                                 | Confere o corpo com o schema do Zod e troca o `req.body` pelo resultado (sem espaços nas pontas, e-mail em minúsculas). Se falhar, responde `422`                            |
 
 O limite vem antes da validação: o robô que manda dados errados também gasta as tentativas.
 
 ## Limite de tentativas
 
 - **`POST /api/oficinas`:** 5 chamadas a cada 15 minutos, por IP.
+- **`POST /api/auth/entrar`:** só as tentativas erradas contam. 5 a cada 15 minutos por e-mail, contra quem testa muitas senhas numa conta; e 20 a cada 15 minutos por IP, contra quem testa uma senha comum em muitos e-mails (mais folgado porque a oficina inteira pode sair pelo mesmo IP).
 - **A contagem fica na memória da API:** zera a cada deploy, e isso não é problema enquanto a API roda numa cópia só.
 - **O cabeçalho `RateLimit`** (ex.: `"5-in-15min"; r=3; t=900`) diz quantas tentativas sobram (`r`) e em quantos segundos a contagem zera (`t`). O `cors` libera a leitura dele e do `Retry-After` pelo front.
 - **`trust proxy` = `3`:** em produção há três servidores no meio: o Cloudflare e dois do Render. O `X-Forwarded-For` chega como `<IP da pessoa>, <Cloudflare>, <Render>`, e o último servidor é quem conecta na API. Com um número menor, várias pessoas dividiriam o mesmo limite; com um maior, ou com `true`, qualquer um trocaria de IP só mudando esse cabeçalho. O número foi medido no Render em 2026-12-26: se a hospedagem mudar, meça de novo.

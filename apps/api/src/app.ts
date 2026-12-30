@@ -4,6 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env';
+import { criarAuthRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { criarOficinaRoutes } from './modules/oficina/oficina.routes';
 import { gerarDocumento } from './shared/docs';
@@ -34,6 +35,7 @@ export function criarApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRoutes);
+  app.use('/api/auth', criarAuthRoutes());
   app.use('/api/oficinas', criarOficinaRoutes());
 
   // O mapa de todas as rotas não fica aberto na internet: fora do desenvolvimento, /docs cai no 404.

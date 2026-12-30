@@ -1,6 +1,7 @@
 export * from './constantes/permissoes';
 export * from './constantes/sistema';
 export * from './constantes/ufs';
+export * from './schemas/auth';
 export * from './schemas/clientes';
 export * from './schemas/contato';
 export * from './schemas/documento';

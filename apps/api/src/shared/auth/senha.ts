@@ -14,3 +14,9 @@ export function gerarHash(senha: string): Promise<string> {
 export function conferirSenha(hash: string, senha: string): Promise<boolean> {
   return argon2.verify(hash, senha, { secret: pepper });
 }
+
+// O custo fica gravado dentro do hash. Se ele mudar, os hashes antigos só podem ser refeitos no
+// login, que é o único momento em que a senha aparece em texto.
+export function precisaDeNovoHash(hash: string): boolean {
+  return argon2.needsRehash(hash, CUSTO);
+}

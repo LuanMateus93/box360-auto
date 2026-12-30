@@ -20,8 +20,11 @@ const conteudoSchema = z.object({
 
 export type Acesso = z.infer<typeof conteudoSchema>;
 
+// Exportado para o cookie vencer junto com o token que ele carrega.
+export const MINUTOS_DO_ACESSO = 15;
+
 export function assinarAcesso(acesso: Acesso): string {
-  return jwt.sign(acesso, segredo, { algorithm: ALGORITMO, expiresIn: '15m' });
+  return jwt.sign(acesso, segredo, { algorithm: ALGORITMO, expiresIn: MINUTOS_DO_ACESSO * 60 });
 }
 
 // null, e não o erro da biblioteca: para quem chama, vencido, alterado ou falso dá no mesmo (401).
